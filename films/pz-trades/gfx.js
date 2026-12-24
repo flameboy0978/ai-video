@@ -1,0 +1,114 @@
+// Renderer, materials and the post chain (camera motion blur + depth of field, bloom, anamorphic streak, grade).
+import * as THREE from 'three';
+import { TTFLoader } from 'three/addons/loaders/TTFLoader.js';
+import { Font } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+export const BLUE = new THREE.Color(0x1f7bff);
+export const W = innerWidth, H = innerHeight;
+export function makeRenderer() {
+  const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  r.setSize(W, H, false); r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace;
+  document.body.append(r.domElement); return r;
+}
+// studio of strip lights, the only thing the metal reflects
+export function makeEnv(r) {
+  const s = new THREE.Scene(); s.background = new THREE.Color(0x010204);
+  const strip = (x, y, z, w, h, c, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  strip(0, 9, 3, 16, 2.2, 0xe9f1ff, 9); strip(-9, 3, 5, 1.2, 9, 0xffffff, 7); strip(9, 2, 4, 1.6, 9, 0xbcd4ff, 5);
+  strip(4, 5, 9, 5, .5, 0xffffff, 8); strip(-4, -3, 9, 9, .7, 0x2f7bff, 3.2); strip(0, 1.5, 11, 14, .35, 0xffffff, 5); strip(0, -8, 2, 14, 2, 0x16407f, 1.2);
+  const p = new THREE.PMREMGenerator(r), t = p.fromScene(s, .015).texture; return t;
+}
+export async function loadFont(url) { const j = await new TTFLoader().loadAsync(url); return new Font(j); }
+// one mesh per letter, so letters can be animated. Returns group with .letters, .width
+export function text3D(font, str, size, mat, { depth = .22, track = .04, bevel = .022 } = {}) {
+  const g = new THREE.Group(); g.letters = []; let x = 0; const k = size / font.data.resolution;
+  for (const ch of str) {
+    const gl = font.data.glyphs[ch] || font.data.glyphs['?']; const adv = gl.ha * k;
+    if (ch !== ' ') {
+      const geo = new TextGeometry(ch, { font, size, depth: depth * size, curveSegments: 10, bevelEnabled: true, bevelThickness: bevel * size, bevelSize: bevel * size * .7, bevelSegments: 3 });
+      const m = new THREE.Mesh(geo, mat); m.position.x = x; m.userData = { x, ch }; g.add(m); g.letters.push(m);
+    }
+    x += adv + track * size;
+  }
+  g.width = x - track * size; g.letters.forEach(m => { m.userData.x -= g.width / 2; m.position.x = m.userData.x; }); return g;
+}
+// brushed silver, revealed by a light front that travels in world x
+export function metal(env, { rough = .2 } = {}) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xc9d0da, metalness: 1, roughness: rough, envMap: env, envMapIntensity: 1 });
+  m.u = { uSize: { value: 1 }, uFront: { value: 99 }, uLit: { value: 1 }, uSweep: { value: -99 }, uSweepK: { value: 0 } };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, m.u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying float vLY;').replace('#include <project_vertex>', '#include <project_vertex>\nvLY=transformed.y;vWP=(modelMatrix*vec4(transformed,1.)).xyz;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;varying float vLY;uniform float uSize,uFront,uLit,uSweep,uSweepK;')
+      .replace('#include <opaque_fragment>', `
+        float d=uFront-vWP.x; float on=smoothstep(-.3,1.4,d);
+        float edge=exp(-d*d*2.2);
+        float cy=clamp(vLY/(uSize*.72),0.,1.);float fr=smoothstep(.7,.95,abs(vNormal.z));
+        float ch=mix(1.5,.95,smoothstep(0.,.46,1.-cy));ch=mix(ch,.34,smoothstep(.46,.50,1.-cy));ch=mix(ch,1.25,smoothstep(.50,1.,1.-cy));
+        outgoingLight*=mix(1.,ch,fr);outgoingLight+=vec3(.012,.05,.16)*fr*(1.-cy)*uLit;
+        outgoingLight*=mix(.0,1.,on)*uLit; outgoingLight+=vec3(.05,.3,1.)*edge*.5*pow(1.-abs(dot(normal,normalize(vViewPosition))),1.);
+        float sd=(vWP.x+vWP.y*.45-uSweep); outgoingLight+=(outgoingLight*2.6+vec3(.10,.14,.2))*exp(-sd*sd*3.5)*uSweepK;
+        #include <opaque_fragment>`);
+  }; return m;
+}
+export function panelMat(tex) {
+  return new THREE.ShaderMaterial({
+    transparent: true, uniforms: { map: { value: tex }, uA: { value: 1 }, uDim: { value: 1 }, uSheen: { value: -2 }, uSheenK: { value: .05 }, uGain: { value: 1 } },
+    vertexShader: `varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 p=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-p.xyz;gl_Position=projectionMatrix*p;}`,
+    fragmentShader: `varying vec2 vUv;varying vec3 vN,vV;uniform sampler2D map;uniform float uA,uDim,uSheen,uSheenK,uGain;
+      void main(){vec4 c=texture2D(map,vUv,-.6);if(c.a*uA<.012)discard;
+      float f=1.-abs(dot(normalize(vN),normalize(vV)));float s=vUv.x+vUv.y*.35-uSheen;
+      vec3 col=c.rgb*uGain*uDim+vec3(.75,.86,1.)*(exp(-s*s*22.)*uSheenK+pow(f,3.)*.035);
+      gl_FragColor=vec4(col,c.a*uA);}`
+  });
+}
+export function canvasTex(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: false });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return { c, g, t };
+}
+const VS = `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+export function makePost(r) {
+  const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, ...o });
+  const main = rt(W, H, { samples: 4, depthBuffer: true, depthTexture: new THREE.DepthTexture(W, H, THREE.FloatType) }), a = rt(W, H);
+  const b1 = rt(W >> 2, H >> 2), b2 = rt(W >> 2, H >> 2), c1 = rt(W >> 3, H >> 3), c2 = rt(W >> 3, H >> 3), s1 = rt(W >> 3, H >> 3), s2 = rt(W >> 3, H >> 3);
+  const q = (fs, u) => new FullScreenQuad(new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false }));
+  const mb = q(`varying vec2 vUv;uniform sampler2D tC,tD;uniform mat4 iVP,pVP;uniform float focus,aper,near,far,maxC;uniform vec2 res;
+    float lin(float d){float z=d*2.-1.;return 2.*near*far/(far+near-z*(far-near));}
+    float coc(float d){return clamp(aper*abs(1./focus-1./lin(d))*focus,0.,maxC);}
+    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    void main(){float d=texture2D(tD,vUv).x;vec4 w=iVP*vec4(vUv*2.-1.,min(d,.99999)*2.-1.,1.);w/=w.w;vec4 p=pVP*w;vec2 v=(vUv-(p.xy/p.w*.5+.5));
+      float vl=length(v*res);if(vl>150.)v*=150./vl;vl=min(vl,150.);float c=coc(d);float j=h(gl_FragCoord.xy);
+      if(vl<.8&&c<.7){gl_FragColor=texture2D(tC,vUv);return;}
+      vec3 s=vec3(0.);float ws=0.;const int N=22;
+      for(int i=0;i<N;i++){float f=(float(i)+j)/float(N);float an=float(i)*2.39996+j*1.5;float rr=sqrt(f);
+        vec2 o=vec2(cos(an),sin(an))*rr*c/res+v*(fract(float(i)*.618+j)-.5);
+        vec2 uv=vUv+o;float sc=coc(texture2D(tD,uv).x);float wt=smoothstep(rr*c-2.,rr*c+1.,max(sc,vl))+.04;
+        s+=min(texture2D(tC,uv).rgb,vec3(6.))*wt;ws+=wt;}
+      gl_FragColor=vec4(s/ws,1.);}`,
+    { tC: { value: main.texture }, tD: { value: main.depthTexture }, iVP: { value: new THREE.Matrix4 }, pVP: { value: new THREE.Matrix4 }, focus: { value: 10 }, aper: { value: 0 }, maxC: { value: 22 }, near: { value: .05 }, far: { value: 120 }, res: { value: new THREE.Vector2(W, H) } });
+  const br = q(`varying vec2 vUv;uniform sampler2D t;uniform vec2 px;void main(){vec3 s=vec3(0.);for(int x=0;x<2;x++)for(int y=0;y<2;y++){vec3 c=min(texture2D(t,vUv+(vec2(x,y)-.5)*px*2.).rgb,vec3(8.));float l=max(c.r,max(c.g,c.b));s+=c*smoothstep(.55,1.5,l);}gl_FragColor=vec4(s*.25,1.);}`, { t: { value: a.texture }, px: { value: new THREE.Vector2(1 / W, 1 / H) } });
+  const bl = q(`varying vec2 vUv;uniform sampler2D t;uniform vec2 d;void main(){vec3 s=vec3(0.);float w=0.;for(int i=-8;i<=8;i++){float f=float(i);float g=exp(-f*f/24.);s+=texture2D(t,vUv+d*f).rgb*g;w+=g;}gl_FragColor=vec4(s/w,1.);}`, { t: { value: null }, d: { value: new THREE.Vector2 } });
+  const fin = q(`varying vec2 vUv;uniform sampler2D t,tb,tc,ts;uniform float bloom,streak,fade,ca,flash,seed;
+    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
+    vec3 sh(vec3 x){vec3 k=vec3(.72);return mix(x,k+(1.-k)*(1.-exp(-(x-k)/(1.-k))),step(k,x));}
+    void main(){vec2 c=vUv-.5;float r2=dot(c,c);vec2 o=c*r2*ca;
+      vec3 x=vec3(texture2D(t,vUv+o).r,texture2D(t,vUv).g,texture2D(t,vUv-o).b);
+      x+=texture2D(tb,vUv).rgb*bloom+texture2D(tc,vUv).rgb*bloom*1.1+texture2D(ts,vUv).rgb*vec3(.25,.55,1.)*streak;
+      x+=vec3(.35,.6,1.)*flash*exp(-r2*5.);
+      x*=1.-smoothstep(.12,.62,r2)*.62; x=sh(x*fade); x=mix(12.92*x,1.055*pow(max(x,0.),vec3(1./2.4))-.055,step(.0031308,x));
+      gl_FragColor=vec4(x+(h(gl_FragCoord.xy)-.5)*(1.6/255.),1.);}`,
+    { t: { value: a.texture }, tb: { value: b1.texture }, tc: { value: c1.texture }, ts: { value: s1.texture }, bloom: { value: .5 }, streak: { value: .3 }, fade: { value: 1 }, ca: { value: .006 }, flash: { value: 0 }, seed: { value: 0 } });
+  const blur = (src, tmp, dst, dx, dy) => { const u = bl.material.uniforms; u.t.value = src.texture; u.d.value.set(dx, 0); r.setRenderTarget(tmp); bl.render(r); u.t.value = tmp.texture; u.d.value.set(0, dy); r.setRenderTarget(dst); bl.render(r); };
+  return {
+    u: { mb: mb.material.uniforms, fin: fin.material.uniforms },
+    render(scene, cam, prevVP) {
+      r.setRenderTarget(main); r.clear(); r.render(scene, cam);
+      const m = mb.material.uniforms; m.iVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); m.pVP.value.copy(prevVP); m.near.value = cam.near; m.far.value = cam.far;
+      r.setRenderTarget(a); mb.render(r); r.setRenderTarget(b2); br.render(r);
+      blur(b2, c2.width ? b1 : b1, b2, 1 / b1.width, 1 / b1.height); // tight glow ends in b2
+      blur(b2, c2, c1, 2.2 / c1.width, 2.2 / c1.height); blur(b2, s2, s1, 5.5 / s1.width, .35 / s1.height);
+      fin.material.uniforms.tb.value = b2.texture; r.setRenderTarget(null); fin.render(r);
+    }
+  };
+}
