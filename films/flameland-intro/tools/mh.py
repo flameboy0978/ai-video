@@ -20,7 +20,14 @@ def human():
     for r in ('african','asian','caucasian'): tgt(V,'macrodetails/%s-male-young'%r,1/3)
     M='macrodetails/universal-male-young-'
     for a,w in (('averagemuscle-averageweight',.55),('maxmuscle-averageweight',.25),('averagemuscle-minweight',.2)): tgt(V,M+a,w)
-    for n,w in (('head/head-scale-horiz-incr',.35),('head/head-scale-vert-incr',.35),('head/head-scale-depth-incr',.35),('head/head-oval',.4),('chin/chin-width-incr',.25),('eyes/l-eye-scale-incr',.55),('eyes/r-eye-scale-incr',.55),('nose/nose-scale-horiz-decr',.3),('mouth/mouth-angles-up',.45),('mouth/mouth-lowerlip-volume-incr',.4),('mouth/mouth-upperlip-volume-incr',.3)):
+    both=lambda n,w:[(n.replace('*',c),w) for c in 'lr']
+    L=[('head/head-scale-horiz-incr',.06),('head/head-scale-vert-incr',.10),('head/head-fat-decr',.35),('head/head-angle-out',.12),('head/head-rectangular',.22),
+       ('chin/chin-width-incr',.22),('chin/chin-prominent-incr',.28),('chin/chin-bones-incr',.35),('chin/chin-height-incr',.12),
+       ('nose/nose-scale-horiz-decr',.30),('nose/nose-scale-vert-decr',.45),('nose/nose-width3-decr',.35),('nose/nose-hump-incr',.18),('nose/nose-point-width-decr',.25),
+       ('forehead/forehead-scale-vert-decr',.55),('eyebrows/eyebrows-trans-down',.35),('eyebrows/eyebrows-trans-forward',.30),('eyebrows/eyebrows-angle-down',.45),
+       ('mouth/mouth-scale-horiz-incr',.12),('mouth/mouth-lowerlip-volume-incr',.05),('mouth/mouth-upperlip-volume-decr',.15),('mouth/mouth-angles-up',.60),('neck/neck-scale-horiz-incr',.35),('torso/torso-vshape-incr',.25)]
+    L+=both('eyes/*-eye-scale-incr',.12)+both('eyes/*-eye-height2-decr',.30)+both('eyes/*-eye-corner2-up',.75)+both('eyes/*-eye-corner1-down',.25)+both('eyes/*-eye-bag-decr',.3)+both('cheek/*-cheek-bones-incr',.45)+both('cheek/*-cheek-volume-decr',.35)
+    for n,w in L:
         if os.path.exists(D+'targets/'+n+'.target'): tgt(V,n,w)
         else: print('missing',n)
     return V,F,G,UV,FU

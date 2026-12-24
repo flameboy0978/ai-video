@@ -26,9 +26,9 @@ def near_w(m,refs):
             for b,w in pts[i][1].items(): q[b]+=w/(d+.03)
         t=sum(q.values()); r.append({b:w/t for b,w in q.items()})
     return r
-REF=dict(lapel=['coat'],blapel=['blazer'],ccollar=['coat'],collar=['shirt'],knot=['shirt'],tie=['shirt'],belt=['coat'],buttons=['coat','blazer'],soles=['boots'])
-RIGID=('hair','scalp','brows'); LV=dict(head=1,hands=1,coat=1,blazer=1,trousers=1,boots=1,shirt=1,lapel=1,blapel=1,ccollar=1,collar=1,knot=2,tie=1,belt=1,cuffs=1,soles=0,buttons=0)
-SOL=dict(coat=.05,lapel=.04,blapel=.03,ccollar=.05,collar=.03,cuffs=.03,blazer=.03)
+REF=dict(lapel=['coat'],blapel=['blazer'],ccollar=['coat'],bcollar=['blazer'],collar=['shirt'],knot=['shirt'],tie=['shirt'],belt=['coat'],buttons=['coat','blazer'],soles=['boots'])
+RIGID=('hair','scalp','brows'); LV=dict(head=1,hands=1,coat=1,blazer=1,trousers=1,boots=1,shirt=1,lapel=1,blapel=1,ccollar=1,bcollar=1,collar=1,knot=2,tie=1,belt=1,cuffs=1,soles=0,buttons=0)
+SOL=dict(coat=.05,lapel=.04,blapel=.03,ccollar=.05,bcollar=.03,collar=.03,cuffs=.03,blazer=.03)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc_=bpy.context.scene
 allv=[];allf=[]
 for n in('head','hands','coat','blazer','shirt','trousers','boots','collar','ccollar','lapel','scalp'):

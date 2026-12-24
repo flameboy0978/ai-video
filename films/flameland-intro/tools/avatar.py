@@ -84,7 +84,7 @@ OUT['hands']=sub([F[k] for k in handf],[FU[k] for k in handf]); OUT['head']=sub(
 for s in 'lr': k=[i for i,g in enumerate(G) if g=='helper-%s-eye'%s]; OUT['eye_'+s]=sub([F[i] for i in k],[FU[i] for i in k])
 ey_=V[[i for f,g in zip(F,G) if g=='helper-l-eye' for i in f]][:,1].mean(); lk=[k for k,g in enumerate(G) if 'eyelashes' in g and V[F[k]].mean(0)[1]>ey_+.02]; OUT['lashes']=sub([F[k] for k in lk])
 # ---------- trousers and boots
-tr=sub([f for f in low if V[f].mean(0)[1]>-7.25]); smooth(tr,6); offset(tr,.13+.10*np.clip((-1-tr.v[:,1])/5,0,1)); smooth(tr,3)
+tr=sub([f for f in low if V[f].mean(0)[1]>-7.25]); smooth(tr,6); offset(tr,.11+.11*np.clip((-1-tr.v[:,1])/5,0,1)); smooth(tr,3)
 a=np.arctan2(tr.v[:,2],tr.v[:,0]); tr.v+=normals(tr)*(.035*np.sin(tr.v[:,1]*5.2+a*2)*np.exp(-((tr.v[:,1]+3.1)/.8)**2)+.05*np.sin(tr.v[:,1]*7+a)*np.clip((-6.2-tr.v[:,1]),0,1))[:,None]; OUT['trousers']=tr
 bt=sub([f for f in low if V[f].mean(0)[1]<-6.5]); smooth(bt,7); offset(bt,.15); t=np.clip((bt.v[:,2]-.9)/1.3,0,1); bt.v[:,1]-=t*.0; bt.v[:,2]+=t*t*.28; smooth(bt,2); fl=bt.v[:,1].min()+.10; bt.v[:,1]=np.maximum(bt.v[:,1],fl); OUT['boots']=bt
 sv,sf=[],[]
@@ -122,7 +122,7 @@ def split(m,ylo,yhi):
 def part(m,w,fall=1.1):
     fr=np.clip((m.v[:,2]-.0)/.6,0,1)*(1-np.clip(armw[m.src]*1.5,0,1)); ww=np.array([w(y) for y in m.v[:,1]]); m.v[:,0]+=m.side*ww*np.exp(-np.abs(m.v[:,0])/fall)*fr
 I=lambda pts:(lambda y:float(np.interp(y,[p[0] for p in pts],[p[1] for p in pts])))
-bz=sub([f for f in up if armw[f].mean()<.35]+[[near.get(i,i) for i in f] for f in SF if V[f].mean(0)[1]>.4]); smooth(bz,8); offset(bz,.17); split(bz,-9,9); part(bz,I([(0,.35),(1.2,.12),(2.2,-.01),(2.9,-.01),(6.4,.95)])); smooth(bz,1); OUT['blazer']=bz
+bz=sub([f for f in up if armw[f].mean()<.35]+[[near.get(i,i) for i in f] for f in SF if V[f].mean(0)[1]>.4]); smooth(bz,8); offset(bz,.115); split(bz,-9,9); part(bz,I([(0,.35),(1.2,.12),(2.2,-.01),(2.9,-.01),(6.4,.95)])); smooth(bz,1); OUT['blazer']=bz
 yb=min(V[skm.src][:,1]); HEM=-3.75
 el=J('l-elbow'); wr=J('l-hand'); d=(el-wr)/np.linalg.norm(el-wr)
 def along(p): x=np.array([abs(p[0]),p[1],p[2]]); return (x-wr)@d
@@ -130,18 +130,18 @@ ct=sub(up+[[near.get(i,i) for i in f] for f in SF])
 isk=np.array([i in set(skm.src) for i in ct.src]); print('coat verts',len(ct.v),'boundary',len(bedges(ct)))
 y=ct.v[:,1].copy(); k=isk; ct.v[k,1]=2.12+(y[k]-2.12)*(HEM-2.12)/(yb-2.12) if yb<2 else y[k]
 al=np.array([along(V[i]) for i in ct.src]); smooth(ct,14,mask=np.where(np.abs(ct.v[:,0])>2.8,np.clip((al-.1)/1.2,0,1)*.8,1)); sl=np.clip(armw[ct.src]*1.6,0,1); 
-dn=np.clip((2.4-ct.v[:,1])/6,0,1); offset(ct,.36*(1-sl)+.27*sl)
-c=ct.v[:,[0,2]]-np.array([0,.15]); ct.v[:,[0,2]]+=c/np.maximum(np.linalg.norm(c,axis=1,keepdims=True),.01)*(dn*(1-sl)*.12)[:,None]
+dn=np.clip((2.4-ct.v[:,1])/6,0,1); offset(ct,.25*(1-sl)+.155*sl)
+c=ct.v[:,[0,2]]-np.array([0,.15]); ct.v[:,[0,2]]+=c/np.maximum(np.linalg.norm(c,axis=1,keepdims=True),.01)*(-dn*(1-sl)*.10)[:,None]
 smooth(ct,4,mask=np.where(np.abs(ct.v[:,0])>2.8,np.clip((al-.1)/1.2,0,1)*.8,1)); split(ct,-9,9); sl=np.clip(armw[ct.src]*1.6,0,1); dn=np.clip((2.4-ct.v[:,1])/6,0,1); part(ct,I([(-4,1.25),(0,.95),(1.6,.62),(2.4,.52),(6.4,1.2)]),1.5)
 a=np.arctan2(ct.v[:,0],ct.v[:,2]); n=normals(ct); ct.v+=n*((.10*np.sin(a*7+.6)+.05*np.sin(a*13+ct.v[:,1]*.4))*dn**1.3*(1-sl))[:,None]*1.0
 # sleeves: folds around the elbow
 el=J('l-elbow'); e=np.abs(ct.v[:,1]-el[1]); q=np.abs(ct.v[:,0]); ct.v+=n*(sl*(.045*np.sin((q-ct.v[:,1])*6.5+np.arctan2(ct.v[:,2],ct.v[:,1]-el[1]))*np.exp(-(e/1.1)**2)+.02*np.sin((q-ct.v[:,1])*11)))[:,None]
 # square the shoulders a touch
-s=np.exp(-((np.abs(ct.v[:,0])-1.95)/.5)**2)*np.clip((ct.v[:,1]-5.2)/.4,0,1); ct.v[:,1]+=.20*s; ct.v[:,0]+=np.sign(ct.v[:,0])*.20*np.exp(-((ct.v[:,1]-5.45)/.75)**2)*np.clip((np.abs(ct.v[:,0])-.9)/.9,0,1); sl2=np.clip(armw[ct.src]*1.6,0,1); ct.v[:,0]+=np.sign(ct.v[:,0])*(1-sl2)*.16*np.exp(-((ct.v[:,1]-2.9)/1.3)**2)*np.clip(np.abs(ct.v[:,0])/1.2,0,1); OUT['coat']=ct
+s=np.exp(-((np.abs(ct.v[:,0])-1.95)/.5)**2)*np.clip((ct.v[:,1]-5.2)/.4,0,1); ct.v[:,1]+=.07*s; ct.v[:,0]+=np.sign(ct.v[:,0])*.07*np.exp(-((ct.v[:,1]-5.45)/.75)**2)*np.clip((np.abs(ct.v[:,0])-.9)/.9,0,1); sl2=np.clip(armw[ct.src]*1.6,0,1); ct.v[:,0]+=np.sign(ct.v[:,0])*(1-sl2)*.12*np.exp(-((ct.v[:,1]-2.7)/1.3)**2)*np.clip(np.abs(ct.v[:,0])/1.2,0,1); OUT['coat']=ct
 ct.f=[f for f in ct.f if not(np.mean([sl[i] if i<len(sl) else 0 for i in f])>.5 and np.mean([along(ct.v[i]) for i in f])<-.02)]; 
 cf=sub([f for f in up if abs(V[f].mean(0)[0])>3.6 and np.mean([along(V[i]) for i in f])<.8]); offset(cf,.15); OUT['cuffs']=cf
 cut=lambda p,rx,rz:p[1]>5.3 and (p[0]/rx)**2+((p[2]-.28)/rz)**2<1
-ct.f=[f for f in ct.f if not cut(ct.v[f].mean(0),1.02,1.02)]; bz.f=[f for f in bz.f if not cut(bz.v[f].mean(0),.98,.98)]
+ct.f=[f for f in ct.f if not cut(ct.v[f].mean(0),.93,1.0)]; bz.f=[f for f in bz.f if not cut(bz.v[f].mean(0),.98,.98)]
 T=bvh(ct); TB=bvh(bz); TS=bvh(OUT['shirt'])
 # edge curve of an open garment, bottom to neck
 def edge(m,s):
@@ -166,7 +166,7 @@ def lapel(m,tree,y0,y1,width,h,name):
 lapel(ct,T,1.75,5.35,I([(0,.04),(.15,.42),(.72,1.02),(.80,1.08),(.82,.72),(1,.45)]),.075,'lapel')
 lapel(bz,TB,2.75,5.5,I([(0,.03),(.2,.30),(.72,.62),(.78,.64),(.80,.42),(1,.3)]),.05,'blapel')
 
-hv=OUT['head'].v; q=hv[(np.abs(hv[:,1]-6.88)<.10)&(np.linalg.norm(hv[:,[0,2]]-[0,.1],axis=1)<1.3)]; NC=np.array([0,(q[:,2].min()+q[:,2].max())/2]); NR=np.array([(q[:,0].max()-q[:,0].min())/2,(q[:,2].max()-q[:,2].min())/2]); print('neck',NC,NR)
+hv=OUT['head'].v; q=hv[(np.abs(hv[:,1]-6.62)<.10)&(np.linalg.norm(hv[:,[0,2]]-[0,.1],axis=1)<1.3)]; NC=np.array([0,(q[:,2].min()+q[:,2].max())/2]); NR=np.array([(q[:,0].max()-q[:,0].min())/2,(q[:,2].max()-q[:,2].min())/2]); print('neck',NC,NR)
 def collar(name,rx,rz,y,prof,gap,tilt,point,K=48,cz=0):
     """fold-over collar round the neck: prof = (outward, height) from the inside base over the fold to the outer edge; point drops and spreads the front tips"""
     v,f=[],[]; k=len(prof)
@@ -179,8 +179,24 @@ def collar(name,rx,rz,y,prof,gap,tilt,point,K=48,cz=0):
     for i in range(K):
         for j in range(k-1): f.append([i*k+j,i*k+j+1,(i+1)*k+j+1,(i+1)*k+j])
     OUT[name]=Mesh(v,f)
-collar('collar',NR[0]+.09,NR[1]+.09,6.12,[(0,0),(.0,.22),(.01,.44),(.05,.50),(.12,.46),(.18,.28),(.26,.02),(.30,-.08)],.13,.38,(.02,.50,.14))
-collar('ccollar',NR[0]+.36,NR[1]+.26,5.80,[(-.05,-.1),(-.02,.22),(.02,.42),(.08,.48),(.18,.42),(.34,.18),(.56,-.10),(.74,-.36)],.62,.42,(-.02,.10,.02),cz=-.06)
+collar('collar',NR[0]-.055,NR[1]-.03,6.20,[(0,0),(.0,.16),(.01,.31),(.03,.36),(.075,.33),(.11,.20),(.15,.03),(.17,-.05)],.045,.26,(.03,.30,.06))
+def notched(name,m,tree,y1,wide,h,back,grow_):
+    """collar that folds over at the neck and lies on the garment, down to the top of the lapel"""
+    v,f=[],[]; K=26; J_=9
+    for s in(1,-1):
+        E=edge(m,s); e=np.array([np.interp(y1,E[:,1],E[:,k]) for k in range(3)]); r1=math.hypot(e[0],e[2]-NC[1]); a1=math.atan2(abs(e[0]),-(e[2]-NC[1])); b0=len(v)
+        for i in range(K+1):
+            t=i/K; a=a1*t; k=t**1.5; rr=1/math.sqrt((math.sin(a)/(NR[0]+grow_))**2+(math.cos(a)/(NR[1]+grow_))**2); rr=rr+(r1-rr)*k; o=np.array([s*math.sin(a),0,-math.cos(a)]); F=np.array([0,back+(y1-back)*(t**1.35),NC[1]])+o*rr
+            down=np.array([0,-1.,0]); out=o*(1-.35*k)+np.array([s*.55*k,0,0]); wd=wide*(1-.10*k)
+            v.append(F-o*.05+down*.26); v.append(F-o*.035+down*.08); v.append(F+np.array([0,.02,0]))
+            for j in range(1,J_-2):
+                q=j/(J_-3); p=F+out*wd*q*(.72+.15*k)+down*wd*q*(.62-.30*k); r=drape(p,tree,h*(1+.8*math.sin(math.pi*q))); z=min(1,q*2.2); v.append((F+out*.06*q)*(1-z)+r*z)
+        n=J_
+        for i in range(K):
+            for j in range(n-1): q=[b0+i*n+j,b0+i*n+j+1,b0+(i+1)*n+j+1,b0+(i+1)*n+j]; f.append(q if s>0 else q[::-1])
+    OUT[name]=Mesh(v,f)
+notched('ccollar',ct,T,5.32,.44,.07,6.44,.08)
+notched('bcollar',bz,TB,5.45,.30,.045,6.30,.03)
 # tie: knot and blade draped on the shirt
 def slab(name,pts,wid,th,seg=8):
     v,f=[],[]; n=len(pts); 
@@ -193,10 +209,10 @@ def slab(name,pts,wid,th,seg=8):
     for j in range(seg): j2=(j+1)%seg; f.append([b,j2,j]); f.append([b+1,(n-1)*seg+j,(n-1)*seg+j2])
     OUT[name]=Mesh(v,f)
 def front(y,off,tree): h=tree.ray_cast(Vector((0,y,6)),Vector((0,0,-1))); return [0,y,(h[0][2] if h[0] else 1)+off]
-kz=NC[1]+NR[1]+.10; slab('knot',[[0,6.10,kz-.02],[0,6.04,kz+.05],[0,5.92,kz+.08],[0,5.78,kz+.10],[0,5.72,kz+.08]],[.10,.21,.19,.13,.10],[.05,.10,.11,.09,.05])
-ys=np.linspace(5.76,2.35,22); pz=[front(y,.05,TS) for y in ys]; pz[0][2]=kz+.05
+kz=NC[1]+NR[1]+.10; slab('knot',[[0,6.27,kz-.04],[0,6.21,kz+.03],[0,6.09,kz+.07],[0,5.93,kz+.10],[0,5.86,kz+.08]],[.10,.21,.19,.13,.10],[.05,.10,.11,.09,.05])
+ys=np.linspace(5.90,2.35,22); pz=[front(y,.05,TS) for y in ys]; pz[0][2]=kz+.05
 for _ in range(4): pz=[pz[0]]+[[0,pz[i][1],max(pz[i][2],(pz[i-1][2]+pz[i+1][2])/2)] for i in range(1,len(pz)-1)]+[pz[-1]]
-slab('tie',pz,[float(np.interp(y,[2.35,2.6,5.76],[.03,.33,.13])) for y in ys],[.035]*22)
+slab('tie',pz,[float(np.interp(y,[2.35,2.6,5.90],[.03,.29,.115])) for y in ys],[.035]*22)
 # buttons, back belt
 def disc(p,n,r,h,seg=14):
     n=np.array(n)/np.linalg.norm(n); a=np.cross(n,[0,1,0]); a/=np.linalg.norm(a); b=np.cross(n,a); v,f=[],[]
@@ -232,57 +248,53 @@ OUT['buttons']=Mesh(bv,bf)
 # ---------- hair: tapered locks flowing from a parting, kept off the skull, with waves
 HD=OUT['head']; HT=bvh(HD); HC=np.array([0,8.35,.25]); top=HD.v[:,1].max(); print('head top',top)
 HX=max(abs(p[0]) for p in HD.v if p[1]>7.5); ear=[p for p in HD.v if p[1]>7.5 and abs(p[0])>HX-.10]; EY=np.mean(ear,0)[1]; EZ=np.mean(ear,0)[2]; print('ear',EY,EZ); eyeY=OUT['eye_l'].v[:,1].mean(); print('eye y',eyeY,'z',OUT['eye_l'].v[:,2].max())
-def lock(P,w,th,seg=4):
-    P=np.array(P); n=len(P); T_=np.gradient(P,axis=0); T_/=np.linalg.norm(T_,axis=1,keepdims=True)+1e-9; v,f=[],[]
-    for i in range(n):
-        o=P[i]-HC; o-=T_[i]*(o@T_[i]); o/=np.linalg.norm(o)+1e-9; b=np.cross(T_[i],o); u=i/(n-1); q=min(1,u*6+.35)*(1-u**2.6)+.03
-        for j in range(seg): a=j/seg*2*math.pi; v.append(P[i]+b*math.cos(a)*w*q+o*math.sin(a)*th*q)
-    for i in range(n-1):
-        for j in range(seg): j2=(j+1)%seg; f.append([i*seg+j,i*seg+j2,(i+1)*seg+j2,(i+1)*seg+j])
-    return v,f
-hvv,hff,hu=[],[],[]
-def addl(v,f,c): k=len(hvv); hvv.extend(v); hff.extend([[i+k for i in x] for x in f]); hu.extend([c]*len(v))
 def skull(d): h=HT.ray_cast(Vector(HC+np.array(d)*4),Vector(-np.array(d))); return np.array(h[0])
-PX=.16
-def grow(d,L,lift,wave,ph,layer,rng):
-    p=skull(d); n=p-HC; n/=np.linalg.norm(n); side=1 if p[0]>PX else -1; fr=np.clip((p[2]-.55)/.9,0,1); up_=np.clip((p[1]-8.6)/1.0,0,1); back=np.clip((.1-p[2])/.9,0,1)
-    fl=np.array([side*(1.0-.75*back)*(.35+.9*up_),-.35-.9*(1-up_),(.35*fr-.95*(1-fr))*(.4+.6*up_)]); vdir=n*1.1*lift+fl*.7; vdir/=np.linalg.norm(vdir); P=[p-n*.04]; n_=11; ds=L/n_
-    for i in range(1,n_):
-        u=i/n_; vdir=vdir+np.array([side*.03,-.26*(u+.35),0])+fl*.10; q=P[-1]; o=q-HC; o/=np.linalg.norm(o); vdir/=np.linalg.norm(vdir)
-        h=HT.find_nearest(Vector(q)); dist=(q-np.array(h[0]))@o; want=.07+layer*.20
-        if dist<want: vdir=vdir+o*(want-dist)*1.9
-        elif u>.22: vdir=vdir-o*min(.6,(dist-want)*1.6)*.9
-        vdir/=np.linalg.norm(vdir); b=np.cross(vdir,o); r=q+vdir*ds+(b*math.sin(ph+u*7.5)+o*math.cos(ph*1.3+u*6.5)*.5)*wave*ds*(.4+u); P.append(r)
+PX=.30; NS=14; STR=[]      # parting; points per strand; strands: (points, radius, tone)
+def push(P,want):
+    for i in range(1,len(P)):
+        h=HT.find_nearest(Vector(P[i])); q=np.array(h[0]); n=np.array(h[1]); n=n if n@(q-HC)>0 else -n; e=(P[i]-q)@n
+        if e<want: P[i]=P[i]+n*(want-e)
     return P
-N=4200; gold=math.pi*(3-math.sqrt(5)); cnt=0
+def guide(d,ly,rng):
+    p=skull(d); n=p-HC; n/=np.linalg.norm(n); sd=1. if p[0]>PX else -1.; front=np.clip((p[2]-.3)/.9,0,1); top_=np.clip((p[1]-8.55)/.9,0,1); back=np.clip((-p[2]+.1)/.8,0,1)
+    L=(1.25+.75*top_*(.5+.5*front)-.15*back)*(.82+.25*rng.rand())*(.7+.35*ly); P=[p-n*.03]; ds=L/(NS-1); v=n*(.55+.75*front*top_)+np.array([sd*.35*top_,.0,-.35*top_]); want=.05+.17*ly
+    for i in range(1,NS):
+        u=i/(NS-1); q=P[-1]; o=q-HC; o/=np.linalg.norm(o)+1e-9; side_=np.clip(abs(q[0])/.85,0,1)
+        f=np.array([sd*(.80-.55*side_),-.10-1.0*side_-.9*back-.75*u,-.62*(1-.35*u)-.10*back]); f-=o*(f@o)*np.clip(1.1-u*.9,0,1); f/=np.linalg.norm(f)+1e-9
+        v=v*.62+f*.55; v/=np.linalg.norm(v); r=q+v*ds; h=HT.find_nearest(Vector(r)); hp=np.array(h[0]); nn_=np.array(h[1]); nn_=nn_ if nn_@(hp-HC)>0 else -nn_; e=(r-hp)@nn_; w_=want*(1+.9*front*top_*math.sin(min(1,u*1.6)*math.pi))
+        r=r+nn_*np.clip(w_-e,-.05,.4)*(.9 if e<w_ else .30); P.append(r)
+    P=np.array(P); T_=np.gradient(P,axis=0); T_/=np.linalg.norm(T_,axis=1,keepdims=True)+1e-9; O=P-HC; O/=np.linalg.norm(O,axis=1,keepdims=True); B_=np.cross(T_,O); u=np.linspace(0,1,NS)[:,None]; ph=2.2*math.sin(p[0]*3.1+1)+2.0*math.cos(p[2]*2.7)+p[1]*1.6+rng.normal(0,.55); k=L*rng.uniform(5.0,6.8); am=rng.uniform(.075,.125)*u**.7
+    P=P+B_*np.sin(ph+u*k)*am+O*np.cos(ph*1.2+u*k*.95)*am*.55; return push(P,.035)
+def hairy(p):
+    if p[2]>.35: return p[1]>eyeY+.70-.22*min(1,abs(p[0])/.75)**2 or (p[2]<.75 and p[1]>eyeY+.0 and abs(p[0])>.70)
+    return p[1]>EY+.20-.80*np.clip((EZ-.10-p[2])/.55,0,1.3)
+N=1500; gold=math.pi*(3-math.sqrt(5)); GD=[]
 for i in range(N):
-    z=1-1.66*(i+.5)/N; r=math.sqrt(max(0,1-z*z)); a=i*gold; d=np.array([r*math.cos(a),z,r*math.sin(a)])+rs.normal(0,.03,3); d/=np.linalg.norm(d); p=skull(d)
-    # hairline: forehead, temples, around the ears, nape
-    if p[2]>.35 and p[1]<eyeY+.74-.22*min(1,abs(p[0])/.75)**2: 
-        if not(p[2]<.75 and p[1]>eyeY-.05 and abs(p[0])>.70): continue
-    if p[2]<=.35 and p[1]<EY+.22-.75*np.clip((EZ-.12-p[2])/.55,0,1.35): continue
-    ly=rs.rand(); fr=p[2]>.5; bk=p[2]<-.2
-    L=(1.55 if fr else 1.25 if not bk else 1.2)*(0.8+.3*rs.rand())*(.62+.45*ly); wv=.30+.32*rs.rand(); cl=math.sin(d[0]*9)+math.cos(d[2]*8+d[1]*7)
-    v,f=lock(grow(d,L,.40+.35*ly,wv,cl*2.2+rs.normal(0,.35),ly,rs),.026+.044*rs.rand()**1.6,.012+.010*rs.rand()); addl(v,f,rs.rand()); cnt+=1
-# a few loose strands over the forehead
-for q_ in range(46):
-    x0=rs.uniform(-.42,.50); d=np.array([x0*.62,.80-.10*rs.rand(),.60]); d/=np.linalg.norm(d); p=skull(d); sd=1 if x0>.14 else -1; L=rs.uniform(.75,1.35)*(1.0 if abs(x0-.14)>.12 else .8); sw=rs.uniform(.25,.62); ph=rs.uniform(0,6); P=[p]
-    for i in range(1,12):
-        u=i/11; r=p+np.array([sd*(.16*u+sw*u*u)+.045*math.sin(u*6+ph)*u,.15*math.sin(u*2.6)-.62*L*u**1.8,.16*math.sin(u*1.9)+.05*u]); h=HT.find_nearest(Vector(r)); n=np.array(h[1]); n=n if n@(np.array(h[0])-HC)>0 else -n; e=(r-np.array(h[0]))@n
-        if e<.06: r=r+n*(.06-e)
-        P.append(r)
-    v,f=lock(P,rs.uniform(.024,.055),.013,4); addl(v,f,rs.rand())
-for q_ in range(150):     # close the parting
-    z0=rs.uniform(-.2,.95); sd=1 if q_%2 else -1; d=np.array([.045+sd*.035*rs.rand(),.80,z0*.62]); d/=np.linalg.norm(d); p=skull(d); P=[p]; L=rs.uniform(.5,1.0)
-    for i in range(1,11):
-        u=i/10; r=P[-1]+np.array([sd*L*.10,.012-.10*u*L,(.012 if z0>.5 else -.03)+.012*math.sin(u*7+q_)]); h=HT.find_nearest(Vector(r)); n=np.array(h[1]); n=n if n@(np.array(h[0])-HC)>0 else -n; e=(r-np.array(h[0]))@n; P.append(r+n*(.07+.07*math.sin(u*2.6)+.03*(q_%5)/5-e))
-    v,f=lock(P,rs.uniform(.03,.06),.014,4); addl(v,f,rs.rand())
-OUT['hair']=Mesh(hvv,hff); print('locks',cnt,'verts',len(hvv))
+    z=1-1.66*(i+.5)/N; r=math.sqrt(max(0,1-z*z)); a=i*gold; d=np.array([r*math.cos(a),z,r*math.sin(a)])+rs.normal(0,.025,3); d/=np.linalg.norm(d); p=skull(d)
+    if hairy(p): GD.append((guide(d,rs.rand(),rs),rs.rand()))
+u_=np.linspace(0,1,NS)[:,None]
+def kids(P,tone,n,spread,rad):
+    T_=np.gradient(P,axis=0); T_/=np.linalg.norm(T_,axis=1,keepdims=True)+1e-9; O=P-HC; O/=np.linalg.norm(O,axis=1,keepdims=True); B_=np.cross(T_,O)
+    for _ in range(n):
+        a=rs.uniform(0,6.283); q=math.sqrt(rs.rand())*spread; cl=1-.78*u_**.9; w=rs.uniform(.80,1.04); f=rs.normal(0,.010)+0; k=int(NS)
+        X=P+B_*(math.cos(a)*q*cl)+O*(math.sin(a)*q*cl*.6)+B_*np.sin(u_*rs.uniform(4,9)+rs.uniform(0,6))*.012*u_+O*f*u_
+        x=np.linspace(0,min(1,w),NS)*(NS-1); X=np.stack([np.interp(x,np.arange(NS),X[:,c]) for c in range(3)],1); STR.append((X,rad*rs.uniform(.75,1.2),float(np.clip(tone*.6+rs.rand()*.4,0,1))))
+KD=int(__import__('os').environ.get('KIDS','15'))
+for P,tone in GD: kids(P,tone,KD,.062,.0062)
+for q_ in range(9):      # loose strands that fall over the forehead
+    x0=rs.uniform(-.30,.42); d=np.array([x0*.62,.80,.60]); d/=np.linalg.norm(d); p=skull(d); sd=1. if x0>.18 else -1.; L=rs.uniform(.7,1.05); sw=rs.uniform(.30,.60); u=u_; ph=rs.uniform(0,6)
+    P=p+np.concatenate([sd*(.10*u+sw*u*u)+.05*np.sin(u*6+ph)*u,.20*np.sin(u*2.6)-.70*L*u**1.9,.26*np.sin(u*2.2)+.03*u],1); kids(push(P,.05),rs.rand(),7,.030,.0055)
+print('guides',len(GD),'strands',len(STR))
+# film version: flat ribbons that face away from the skull
+hvv,hff,hu=[],[],[]
+for X,r,tone in STR:
+    T_=np.gradient(X,axis=0); O=X-HC; B_=np.cross(T_,O); B_/=np.linalg.norm(B_,axis=1,keepdims=True)+1e-9; w=r*1.7*np.minimum(1,1.25-u_**3*1.15); k=len(hvv); hvv.extend(X-B_*w); hvv.extend(X+B_*w); hu.extend([tone]*(2*NS)); hff.extend([[k+i,k+i+1,k+NS+i+1,k+NS+i] for i in range(NS-1)])
+OUT['hair']=Mesh(hvv,hff)
 # scalp cap under the locks
 sc=Mesh(HD.v.copy(),HD.f,HD.src); keep=[]
 for f in sc.f:
     p=sc.v[f].mean(0)
-    if (p[2]>.35 and p[1]>eyeY+.80-.26*min(1,abs(p[0])/.75)**2) or (p[2]<=.35 and p[1]>EY+.22-.75*np.clip((EZ-.12-p[2])/.55,0,1.3) and abs(p[0])<HX-.10): keep.append(f)
+    if (p[2]>.35 and p[1]>eyeY+.72-.24*min(1,abs(p[0])/.75)**2) or (p[2]<=.35 and p[1]>EY+.22-.75*np.clip((EZ-.12-p[2])/.55,0,1.3) and abs(p[0])<HX-.10): keep.append(f)
 nn=normals(sc); sc.v=sc.v+nn*.035; sc.f=keep; OUT['scalp']=compact(sc)
 # eyebrows, moustache, beard: short hairs on the skin
 dv,df=[],[]
@@ -293,23 +305,23 @@ def bristle(p,dirv,L,w):
     dv.extend([q-n*.008-b*w,q-n*.008+b*w,q+dirv*L*.55+n*L*.30+b*w*.7,q+dirv*L*.55+n*L*.30-b*w*.7,q+dirv*L+n*L*.32]); df.extend([[k,k+1,k+2,k+3],[k+3,k+2,k+4]])
 ex=abs(OUT['eye_l'].v[:,0].mean()); print('eye x',ex); fz=lambda x,y:(lambda h:np.array(h[0]) if h[0] else None)(HT.ray_cast(Vector((x,y,6)),Vector((0,0,-1))))
 for s_ in(-1,1):
-    for i in range(700):
-        u=rs.rand(); x=s_*(ex-.27+.62*u); y=eyeY+.195+.050*math.sin(u*2.6)-.035*u+rs.normal(0,.026*(1-.45*u)); p=fz(x,y)
-        if p is not None: bristle(p,(s_*1,.55-1.0*u,0),.075+.04*rs.rand(),.0032)
+    for i in range(520):
+        u=rs.rand(); x=s_*(ex-.225+.50*u); y=eyeY+.135+.075*math.sin(u*2.2)+.005*u+rs.normal(0,.020*(1-.60*u)*(.55+.45*min(1,u*5))*1.25); p=fz(x,y)
+        if p is not None: bristle(p,(s_*1,.75-1.15*u if u>.12 else 1.4,0),.052+.026*rs.rand(),.0019)
 
 MY=eyeY-.745; LIP=.40        # mouth line, half width
 def dens(x,y,z):
     ax=abs(x); m=0
-    if .0<=y-MY<.33 and ax<.44: m=max(m,np.clip((y-MY-.075-.10*(ax/.4)**2*-1)/.05,0,1)*np.clip((.30-(y-MY)+.0-.10*(ax/.42)**2)/.08,0,1)*(.55 if ax<.05 else 1))     # moustache
+    if -.12<=y-MY<.30 and ax<.50: m=max(m,np.clip((y-MY-(.075-.30*max(0,ax-.20)))/.04,0,1)*np.clip((.235-.30*max(0,ax-.12)-(y-MY))/.07,0,1)*(.6 if ax<.04 else 1))     # moustache
     jaw=MY+.02+1.0*max(0,ax-.45)**1.15                                                       # beard line rises to the sideburns
-    if y<jaw and y>MY-.66+.25*min(1,ax/.8) and not(ax<LIP*.9 and y>MY-.115): m=max(m,np.clip((jaw-y)/.16,0,1)*(.55 if ax>.5 else .95))
+    if y<jaw and y>MY-.66+.25*min(1,ax/.8) and not(ax<LIP*.9 and y>MY-.115): m=max(m,np.clip((jaw-y)/.16,0,1)*(.75 if ax>.5 else .95))
     if ax<.12 and MY-.30<y<MY-.12: m=max(m,.8)
-    if ax>.72 and y<EY+.25 and z>EZ+.12 and y>MY: m=max(m,.55*np.clip((ax-.70)/.1,0,1))
+    if ax>.72 and y<EY+.25 and z>EZ+.12 and y>MY: m=max(m,.75*np.clip((ax-.68)/.1,0,1))
     return m
 nb=0
-for i in range(34000):
+for i in range(60000):
     a=rs.uniform(-1.9,1.9); y=rs.uniform(MY-.85,EY+.3); h=HT.ray_cast(Vector((math.sin(a)*4,y,.45+math.cos(a)*4)),Vector((-math.sin(a),0,-math.cos(a))))
     if not h[0]: continue
     p=np.array(h[0]); 
-    if rs.rand()<dens(*p)*.9: bristle(p,(np.sign(p[0])*.35,-1,.1),.040+.035*rs.rand(),.0028); nb+=1
+    if rs.rand()<dens(*p)*.9: bristle(p,(np.sign(p[0])*.35,-1,.1),.034+.030*rs.rand(),.0020); nb+=1
 print('beard hairs',nb); OUT['brows']=Mesh(dv,df)
