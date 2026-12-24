@@ -1,0 +1,116 @@
+[
+ {
+  "id": "v1",
+  "text": "Yo! Welcome to Flameland.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v2",
+  "text": "Come on. Let's play everything.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v3",
+  "text": "Counter-Strike 2.",
+  "voice": "am_michael",
+  "speed": 1
+ },
+ {
+  "id": "v4",
+  "text": "Rush B. Don't look back.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v5",
+  "text": "Left 4 Dead 2.",
+  "voice": "am_michael",
+  "speed": 1
+ },
+ {
+  "id": "v6",
+  "text": "Frying pan. Undefeated.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v7",
+  "text": "Minecraft.",
+  "voice": "am_michael",
+  "speed": 1
+ },
+ {
+  "id": "v8",
+  "text": "Dig it. Build it. Lose it.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v9",
+  "text": "Modern Warfare 2.",
+  "voice": "am_michael",
+  "speed": 1
+ },
+ {
+  "id": "v10",
+  "text": "Yeah. The 2009 one.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v11",
+  "text": "Tekken 7.",
+  "voice": "am_michael",
+  "speed": 1
+ },
+ {
+  "id": "v12",
+  "text": "Goodnight.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v13",
+  "text": "Valorant.",
+  "voice": "am_michael",
+  "speed": 1
+ },
+ {
+  "id": "v14",
+  "text": "One, two, three. Easy.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v15",
+  "text": "Fall Guys.",
+  "voice": "am_michael",
+  "speed": 1
+ },
+ {
+  "id": "v16",
+  "text": "I'm gonna fall. A lot.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v17",
+  "text": "Plus every other game I can get.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v18",
+  "text": "This is Flameland.",
+  "voice": "am_michael",
+  "speed": 1.08
+ },
+ {
+  "id": "v19",
+  "text": "Subscribe, and let's play.",
+  "voice": "am_michael",
+  "speed": 1.08
+ }
+]
