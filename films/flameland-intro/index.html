@@ -4,4 +4,4 @@
 @font-face{font-family:Lilita;src:url(fonts/Lilita.ttf)}
 html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
-<script type="module">import(new URLSearchParams(location.search).has("model") ? "./model.js" : "./film.js");</script>
+<script type="module">const q=new URLSearchParams(location.search);import(q.has("model")?"./model.js":q.has("w")?"./view.js":"./film.js");</script>

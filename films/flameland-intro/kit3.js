@@ -15,9 +15,9 @@ export function detail(kind) {
 }
 // fine bumps that stick to the rest pose, no UVs needed. Geometry needs a `rest` attribute.
 export function bumpy(m, kind, scale, amt) {
-  m.onBeforeCompile = s => { s.uniforms.dMap = { value: detail(kind) }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rest;varying vec3 vRest,vRN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=rest;vRN=abs(normal);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest,vRN;uniform sampler2D dMap;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-    {vec3 w=pow(vRN,vec3(4.));w/=w.x+w.y+w.z+1e-4;vec3 p=vRest*${scale.toFixed(3)};vec2 d=(texture2D(dMap,p.zy).xy-.5)*w.x+(texture2D(dMap,p.xz).xy-.5)*w.y+(texture2D(dMap,p.xy).xy-.5)*w.z;vec3 up=abs(normal.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),tx=normalize(cross(up,normal)),ty=cross(normal,tx);normal=normalize(normal+(tx*d.x+ty*d.y)*${amt.toFixed(3)});}`); };
+  m.userData.clip = { value: -99 }; m.onBeforeCompile = s => { s.uniforms.clipY = m.userData.clip; s.uniforms.dMap = { value: detail(kind) }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 rest;varying vec3 vRest,vRN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest=rest;vRN=abs(normal);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest,vRN;uniform sampler2D dMap;uniform float clipY;').replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    if(vRest.y<clipY)discard;{vec3 w=pow(vRN,vec3(4.));w/=w.x+w.y+w.z+1e-4;vec3 p=vRest*${scale.toFixed(3)};vec2 d=(texture2D(dMap,p.zy).xy-.5)*w.x+(texture2D(dMap,p.xz).xy-.5)*w.y+(texture2D(dMap,p.xy).xy-.5)*w.z;vec3 up=abs(normal.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),tx=normalize(cross(up,normal)),ty=cross(normal,tx);normal=normalize(normal+(tx*d.x+ty*d.y)*${amt.toFixed(3)});}`); };
   m.customProgramCacheKey = () => kind + scale + amt; return m;
 }
 export function studio(r, { sky = 0x8fa3bd, ground = 0x2a2622, lights = [] } = {}) { // small emissive set -> soft reflections
