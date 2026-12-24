@@ -21,12 +21,12 @@ export function makeEnv(r) {
 }
 export async function loadFont(url) { const j = await new TTFLoader().loadAsync(url); return new Font(j); }
 // one mesh per letter, so letters can be animated. Returns group with .letters, .width
-export function text3D(font, str, size, mat, { depth = .22, track = .04, bevel = .022 } = {}) {
+export function text3D(font, str, size, mat, { depth = .22, track = .04, bevel = .022, puff = 0 } = {}) {
   const g = new THREE.Group(); g.letters = []; let x = 0; const k = size / font.data.resolution;
   for (const ch of str) {
     const gl = font.data.glyphs[ch] || font.data.glyphs['?']; const adv = gl.ha * k;
     if (ch !== ' ') {
-      const geo = new TextGeometry(ch, { font, size, depth: depth * size, curveSegments: 10, bevelEnabled: true, bevelThickness: bevel * size, bevelSize: bevel * size * .7, bevelSegments: 3 });
+      const geo = new TextGeometry(ch, { font, size, depth: depth * size, curveSegments: 10, bevelEnabled: true, bevelThickness: bevel * size, bevelSize: bevel * size * .7, bevelSegments: 3, ...(puff ? { bevelThickness: puff * size, bevelSize: puff * size * .42, bevelOffset: -puff * size * .3, bevelSegments: 7 } : {}) });
       const m = new THREE.Mesh(geo, mat); m.position.x = x; m.userData = { x, ch }; g.add(m); g.letters.push(m);
     }
     x += adv + track * size;
@@ -52,6 +52,41 @@ export function metal(env, { rough = .2 } = {}) {
         #include <opaque_fragment>`);
   }; return m;
 }
+// liquid chrome: reflections ripple because the normal is pushed around by slow noise
+export const LT = { value: 0 };
+const NZ = `vec3 lq(vec3 p,float t){return vec3(sin(p.y*1.7+t+sin(p.x*1.1-t*.6)*1.6)+.5*sin(p.x*3.1-t*1.3+p.z),sin(p.x*1.5-t*.8+sin(p.y*1.9+t*.5)*1.5)+.5*sin(p.y*3.7+t+p.x*1.2),sin(p.x*1.3+p.y*1.2+t*.7));}`;
+export function liquid(env, { amp = .16, freq = 1, rough = .04, color = 0xe4e9f2, em = 0x000000, blob = 0 } = {}) {
+  const m = new THREE.MeshStandardMaterial({ color, metalness: 1, roughness: rough, envMap: env, envMapIntensity: 1.25, emissive: em });
+  m.u = { uAmp: { value: amp }, uFreq: { value: freq }, uT: LT, uLit: { value: 1 }, uSw: { value: -99 }, uBlob: { value: blob } };
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, m.u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+varying vec3 vWP;uniform float uT,uBlob;${NZ}
+float hh(vec3 n){return dot(lq(n*1.35,uT*.9),vec3(.10,.09,.12))+.05*sin(n.x*5.+n.y*4.+uT*1.7);}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+if(uBlob>0.){vec3 n0=normalize(position);vec3 tx=normalize(cross(n0,vec3(.31,.9,.2)));vec3 ty=cross(n0,tx);float e=.02;
+vec3 p0=n0*(1.+uBlob*hh(n0)),p1=normalize(n0+tx*e),p2=normalize(n0+ty*e);p1*=1.+uBlob*hh(p1);p2*=1.+uBlob*hh(p2);objectNormal=normalize(cross(p1-p0,p2-p0));}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+if(uBlob>0.){vec3 n0=normalize(position);transformed=n0*length(position)*(1.+uBlob*hh(n0));}`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+vec4 wp4=vec4(transformed,1.);
+#ifdef USE_INSTANCING
+wp4=instanceMatrix*wp4;
+#endif
+vWP=(modelMatrix*wp4).xyz;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vWP;uniform float uAmp,uFreq,uT,uLit,uSw;${NZ}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+normal=normalize(normal+uAmp*lq(vWP*uFreq,uT));`)
+      .replace('#include <opaque_fragment>', `float sd=vWP.x+vWP.y*.5-uSw;outgoingLight=outgoingLight*uLit+(outgoingLight*2.+.12)*exp(-sd*sd*1.6);
+#include <opaque_fragment>`); };
+  return m;
+}
+export function makeEnv2(r) { // high-contrast studio: black with hard white and blue shapes
+  const s = new THREE.Scene(); s.background = new THREE.Color(0x000103);
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(30, 48, 32), new THREE.ShaderMaterial({ side: 1, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){float y=p.y;vec3 c=mix(vec3(.30,.36,.46),vec3(1.05,1.12,1.25),smoothstep(.05,.75,y));c=mix(c,vec3(.012,.018,.035),smoothstep(.10,-.04,y));c=mix(c,vec3(.10,.20,.52),smoothstep(-.12,-.75,y));c*=.75+.35*sin(atan(p.x,p.z)*3.+1.);gl_FragColor=vec4(c,1.);}' })));
+  const R = (x, y, z, w, h, c, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+  R(0, 9, 2, 14, 3, 0xffffff, 3); R(-8, 4, 6, 1.4, 7, 0xffffff, 2.8); R(8, 3, 6, 1, 9, 0xdbe8ff, 2.8); R(3, 1.5, 10, 6, .5, 0xffffff, 2.6); R(-4, -1, 10, 7, .5, 0x2a78ff, 3.5); R(6, -5, 6, 6, 2, 0x0f4dff, 4); R(-7, -5, 3, 6, 2.4, 0x1238b0, 3); R(-2, 5, 9, 8, .4, 0xffffff, 3); R(0, -9, 0, 12, 4, 0x16377e, 1.4); R(9, 0, -4, 3, 8, 0x3d8bff, 4); R(-9, 0, -4, 2, 8, 0xffffff, 3);
+  return new THREE.PMREMGenerator(r).fromScene(s, .02).texture; }
 export function panelMat(tex) {
   return new THREE.ShaderMaterial({
     transparent: true, uniforms: { map: { value: tex }, uA: { value: 1 }, uDim: { value: 1 }, uSheen: { value: -2 }, uSheenK: { value: .05 }, uGain: { value: 1 } },
@@ -87,7 +122,7 @@ export function makePost(r) {
         s+=min(texture2D(tC,uv).rgb,vec3(6.))*wt;ws+=wt;}
       gl_FragColor=vec4(s/ws,1.);}`,
     { tC: { value: main.texture }, tD: { value: main.depthTexture }, iVP: { value: new THREE.Matrix4 }, pVP: { value: new THREE.Matrix4 }, focus: { value: 10 }, aper: { value: 0 }, maxC: { value: 22 }, near: { value: .05 }, far: { value: 120 }, res: { value: new THREE.Vector2(W, H) } });
-  const br = q(`varying vec2 vUv;uniform sampler2D t;uniform vec2 px;void main(){vec3 s=vec3(0.);for(int x=0;x<2;x++)for(int y=0;y<2;y++){vec3 c=min(texture2D(t,vUv+(vec2(x,y)-.5)*px*2.).rgb,vec3(8.));float l=max(c.r,max(c.g,c.b));s+=c*smoothstep(.55,1.5,l);}gl_FragColor=vec4(s*.25,1.);}`, { t: { value: a.texture }, px: { value: new THREE.Vector2(1 / W, 1 / H) } });
+  const br = q(`varying vec2 vUv;uniform sampler2D t;uniform vec2 px;void main(){vec3 s=vec3(0.);for(int x=0;x<2;x++)for(int y=0;y<2;y++){vec3 c=min(texture2D(t,vUv+(vec2(x,y)-.5)*px*2.).rgb,vec3(8.));float l=max(c.r,max(c.g,c.b));s+=c*smoothstep(.8,2.2,l);}gl_FragColor=vec4(s*.25,1.);}`, { t: { value: a.texture }, px: { value: new THREE.Vector2(1 / W, 1 / H) } });
   const bl = q(`varying vec2 vUv;uniform sampler2D t;uniform vec2 d;void main(){vec3 s=vec3(0.);float w=0.;for(int i=-8;i<=8;i++){float f=float(i);float g=exp(-f*f/24.);s+=texture2D(t,vUv+d*f).rgb*g;w+=g;}gl_FragColor=vec4(s/w,1.);}`, { t: { value: null }, d: { value: new THREE.Vector2 } });
   const fin = q(`varying vec2 vUv;uniform sampler2D t,tb,tc,ts;uniform float bloom,streak,fade,ca,flash,seed;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}

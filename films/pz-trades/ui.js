@@ -23,6 +23,7 @@ const view = K.slice(OFF, OFF + N), lo = Math.min(...view.map(k => k.l)) - 1.5, 
 export const cy = p => CH.y + CH.h * (1 - (p - lo) / (hi - lo)), cx = i => CH.x + (i + .5) * CH.w / N;
 const pill = (g, s, x, y, w, on, hov, press = 0) => { g.save(); g.translate(x + w / 2, y + 22); g.scale(1 - press * .07, 1 - press * .07); g.translate(-w / 2, -22); rr(g, 0, 0, w, 44, 13); g.fillStyle = `rgba(47,134,255,${.24 * on})`; g.fill(); if (hov) { g.fillStyle = `rgba(200,220,255,${.08 * hov})`; g.fill(); } g.strokeStyle = on > .01 ? `rgba(70,150,255,${.25 + .7 * on})` : 'rgba(190,210,255,.13)'; g.lineWidth = 1.5; g.stroke(); txt(g, s, w / 2, 29, F(600, 19), on > .5 ? '#fff' : C.dim, { al: 'center' }); g.restore(); };
 const bump = (t, a, d = .22) => { const p = seg(t, a, a + d); return Math.sin(p * Math.PI); };
+export const opt = { solid: false }, VIEW = view;
 export function dash(g, t) {
   g.clearRect(0, 0, 1920, 1080); card(g, 0, 0, 1920, 1080, 34, C.s0);
   g.strokeStyle = C.line; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, 84); g.lineTo(1920, 84); g.moveTo(84, 84); g.lineTo(84, 1080); g.stroke();
@@ -39,7 +40,7 @@ export function dash(g, t) {
   const px = i => { const k = view[i], a = clamp(n - i), wob = i == last && a < 1 ? Math.sin(t * 17) * .22 * (1 - a) : 0; return { a, c: lerp(k.o, k.c, clamp(eo(a) + wob)), h: lerp(k.o, k.h, eo(a * 1.2)), l: lerp(k.o, k.l, eo(a * 1.1)) }; };
   const area = new Path2D(), line = new Path2D(); let lx, ly; for (let i = 0; i <= last; i++) { const q = px(i); lx = cx(i); ly = cy(q.c); i ? line.lineTo(lx, ly) : line.moveTo(lx, ly); } area.addPath(line); area.lineTo(lx, CH.y + CH.h); area.lineTo(CH.x, CH.y + CH.h); area.closePath();
   const ag = g.createLinearGradient(0, CH.y + 80, 0, CH.y + CH.h); ag.addColorStop(0, 'rgba(47,134,255,.17)'); ag.addColorStop(1, 'rgba(47,134,255,0)'); g.fillStyle = ag; g.fill(area);
-  for (let i = 0; i <= last; i++) { const k = view[i], q = px(i), up = q.c >= k.o, col = up ? C.up : C.dn, x = cx(i), y0 = cy(Math.max(k.o, q.c)), y1 = cy(Math.min(k.o, q.c)), fresh = 1 - seg(n - i, 0, 2.2);
+  if (!opt.solid) for (let i = 0; i <= last; i++) { const k = view[i], q = px(i), up = q.c >= k.o, col = up ? C.up : C.dn, x = cx(i), y0 = cy(Math.max(k.o, q.c)), y1 = cy(Math.min(k.o, q.c)), fresh = 1 - seg(n - i, 0, 2.2);
     g.globalAlpha = clamp(q.a * 4); g.fillStyle = col; g.fillRect(x - 1.2, cy(q.h), 2.4, cy(q.l) - cy(q.h)); if (fresh > 0) { g.shadowColor = col; g.shadowBlur = 26 * fresh; } rr(g, x - cw / 2, y0, cw, Math.max(3, y1 - y0), 3); g.fill(); g.shadowBlur = 0;
     g.globalAlpha *= .34; const vh = k.v * 96 * eo(q.a); rr(g, x - cw / 2, CH.y + CH.h + 126 - vh, cw, vh, 2); g.fill(); } g.globalAlpha = 1;
   // overlays draw on after the click

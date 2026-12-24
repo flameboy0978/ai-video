@@ -11,6 +11,10 @@ Chosen: 2, because it links all six briefed scenes with one element.
 
 **Benchmark.** Learn from keynote reveals: black stage, one idea per shot, light as the reveal. Do not take interfaces, logos or melodies.
 
+**Version 2 (after client notes: version 1 was dull).** Same timing and story, new look: liquid chrome, puffy Y2K 3D type
+(Unbounded), a night city of candlestick towers, full-frame type posters, a chrome cursor, a pin-field shockwave, region
+monoliths, a giant dial and a giant switch. Current shots are in storyboard/pz-trades-storyboard-v2.jpg; the table below is version 1.
+
 | Time | Shot | Camera | Sound |
 |---|---|---|---|
 | 0-5 | Dust; blue light passes; wordmark struck at 3.0 | slow push, then through the P Z / TRADES gap | room, riser, impact |
