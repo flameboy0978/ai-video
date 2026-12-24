@@ -1,5 +1,9 @@
-// Single source of truth: scenes, beats, cues. 120 BPM: beat .5 s, bar 2 s.
-export const DUR = 43;
+// Single source of truth. Scene clock: beat .5 s. The film plays that clock at 140 BPM with speed ramps, see warp().
+export const RATE = 7 / 6, DUR = 43 / RATE;
+// [from, to, strength, shape]: 'd' rushes in then brakes, 'v' is fast, slow, fast. Ends stay on the beat.
+const RAMP = [[3, 5, .55, 'v'], [5, 7, .72, 'd'], [8, 11, .55, 'v'], [11, 13, .6, 'd'], [14.5, 17, .45, 'v'], [17, 19, .5, 'v'], [20, 21, .55, 'd'], [26, 28, .55, 'd'], [28.8, 30.7, .45, 'v'], [33, 34.2, -.6, 'd'], [35, 37.5, .6, 'd']];
+export function warp(r) { const f = r * RATE; for (const [a, b, k, m] of RAMP) if (f > a && f < b) { const p = (f - a) / (b - a); return a + (b - a) * (m == 'd' ? p + k * Math.sin(Math.PI * p) / Math.PI : p + k * Math.sin(2 * Math.PI * p) / (2 * Math.PI)); } return f; }
+export function unwarp(f) { let a = 0, b = DUR; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; warp(m) < f ? a = m : b = m; } return +((a + b) / 2).toFixed(4); }
 export const S = { logo: 0, market: 5, dash: 11, signal: 19, flip: 26, outro: 33 };
 export const T = {
   beam0: .9, beam1: 2.9, hit: 3.0,
@@ -11,16 +15,10 @@ export const T = {
 };
 export const VOICE = [['v1', .75], ['v2', 3.45], ['v3', 5.7], ['v4', 8.45], ['v5', 11.9], ['v6', 14.9], ['v7', 18.85],
   ['v8', 21.0], ['v9', 27.2], ['v10', 32.0 - .35], ['v11', 35.5], ['v12', 37.5]];
-export const EV = [
-  { t: .1, type: 'air' }, { t: T.beam0, type: 'beam' }, { t: T.hit, type: 'impact' }, { t: T.hit, type: 'metal' },
-  { t: 5.0, type: 'whooshBig' }, { t: T.w1, type: 'word' }, { t: T.w2, type: 'word' }, { t: T.w3, type: 'wordBig' },
-  { t: 10.95, type: 'whip' }, { t: 11.5, type: 'panel' }, { t: T.tfHover, type: 'tick' }, { t: T.tfClick, type: 'click' },
-  { t: T.crossIn, type: 'tick' }, { t: 15.4, type: 'tick' }, { t: 16.1, type: 'tick' }, { t: 17.2, type: 'tick' }, { t: T.ovClick, type: 'click' },
-  { t: T.ovClick + .06, type: 'shine' }, { t: 19.7, type: 'whooshSoft' }, { t: T.ping, type: 'ping' },
-  { t: T.r1, type: 'row' }, { t: T.r2, type: 'row' }, { t: T.r3, type: 'row' },
-  { t: 26.1, type: 'flip' }, { t: 26.5, type: 'thud' }, { t: 27.65, type: 'tick' }, { t: T.region, type: 'click' }, { t: T.region + .03, type: 'select' },
-  { t: T.sound, type: 'click' }, { t: T.sound + .04, type: 'switch' }, { t: T.save, type: 'click' }, { t: T.save + .05, type: 'saved' },
-  { t: 33.1, type: 'strip' }, { t: 33.3, type: 'strip' }, { t: 33.5, type: 'strip' }, { t: 33.7, type: 'strip' }, { t: T.line, type: 'beam2' },
-  { t: T.final, type: 'impactBig' }, { t: T.final, type: 'metal' },
-  { t: T.t1, type: 'row' }, { t: T.t2, type: 'row' }, { t: T.t3, type: 'row' }, { t: T.sweep, type: 'shine' },
-];
+const E = [[.1, 'air'], [.5, 'riser'], [T.hit, 'impact'], [T.hit, 'metal'], [4.75, 'whooshBig'], [T.w1, 'word'], [T.w2, 'word'], [T.w3, 'wordBig'],
+  [9, 'word'], [9.5, 'word'], [10, 'word'], [10.45, 'dive2'], [10.95, 'whip'], [11.6, 'panel'], [11.75, 'panel'], [11.9, 'panel'], [T.tfHover, 'tick'], [T.tfClick, 'click'], [14.45, 'whip'], [15.4, 'tick'], [16.1, 'tick'], [17, 'whip'], [T.ovClick, 'click'], [T.ovClick + .06, 'shine'],
+  [19.35, 'fall'], [T.ping, 'ping'], [T.ping, 'boom'], [T.r1, 'row'], [T.r2, 'row'], [T.r3, 'row'], [23.9, 'whip'], [25.8, 'whip'],
+  [26.3, 'thud'], [26.45, 'thud'], [26.6, 'thud'], [26.75, 'thud'], [27, 'tick'], [27.33, 'tick'], [27.67, 'tick'], [T.region, 'click'], [T.region + .02, 'select'], [28.65, 'whip'],
+  [29.0, 'ratchet'], [29.12, 'ratchet'], [29.25, 'ratchet'], [29.4, 'ratchet'], [29.57, 'ratchet'], [29.78, 'ratchet'], [30.0, 'ratchet'], [30.55, 'whip'], [T.save, 'switch'], [T.save + .1, 'boom'], [33.4, 'dive'],
+  [T.line, 'beam2'], [T.final, 'impactBig'], [T.final, 'metal'], [T.t1, 'row'], [T.t2, 'row'], [T.t3, 'row'], [T.sweep, 'shine']];
+export const EV = E.map(([t, type]) => ({ t: unwarp(t), type }));

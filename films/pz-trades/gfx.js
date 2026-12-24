@@ -8,7 +8,7 @@ export const BLUE = new THREE.Color(0x1f7bff);
 export const W = innerWidth, H = innerHeight;
 export function makeRenderer() {
   const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
-  r.setSize(W, H, false); r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace;
+  r.setSize(W, H, false); r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.outputColorSpace = THREE.LinearSRGBColorSpace;
   document.body.append(r.domElement); return r;
 }
 // studio of strip lights, the only thing the metal reflects
@@ -124,26 +124,51 @@ export function makePost(r) {
     { tC: { value: main.texture }, tD: { value: main.depthTexture }, iVP: { value: new THREE.Matrix4 }, pVP: { value: new THREE.Matrix4 }, focus: { value: 10 }, aper: { value: 0 }, maxC: { value: 22 }, near: { value: .05 }, far: { value: 120 }, res: { value: new THREE.Vector2(W, H) } });
   const br = q(`varying vec2 vUv;uniform sampler2D t;uniform vec2 px;void main(){vec3 s=vec3(0.);for(int x=0;x<2;x++)for(int y=0;y<2;y++){vec3 c=min(texture2D(t,vUv+(vec2(x,y)-.5)*px*2.).rgb,vec3(8.));float l=max(c.r,max(c.g,c.b));s+=c*smoothstep(.8,2.2,l);}gl_FragColor=vec4(s*.25,1.);}`, { t: { value: a.texture }, px: { value: new THREE.Vector2(1 / W, 1 / H) } });
   const bl = q(`varying vec2 vUv;uniform sampler2D t;uniform vec2 d;void main(){vec3 s=vec3(0.);float w=0.;for(int i=-8;i<=8;i++){float f=float(i);float g=exp(-f*f/24.);s+=texture2D(t,vUv+d*f).rgb*g;w+=g;}gl_FragColor=vec4(s/w,1.);}`, { t: { value: null }, d: { value: new THREE.Vector2 } });
-  const fin = q(`varying vec2 vUv;uniform sampler2D t,tb,tc,ts;uniform float bloom,streak,fade,ca,flash,seed;
+  const fin = q(`varying vec2 vUv;uniform sampler2D t,tb,tc,ts,tv;uniform vec3 lift,gain;uniform float sat,con;uniform float bloom,streak,fade,ca,flash,seed;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);}
     vec3 sh(vec3 x){vec3 k=vec3(.72);return mix(x,k+(1.-k)*(1.-exp(-(x-k)/(1.-k))),step(k,x));}
     void main(){vec2 c=vUv-.5;float r2=dot(c,c);vec2 o=c*r2*ca;
       vec3 x=vec3(texture2D(t,vUv+o).r,texture2D(t,vUv).g,texture2D(t,vUv-o).b);
-      x+=texture2D(tb,vUv).rgb*bloom+texture2D(tc,vUv).rgb*bloom*1.1+texture2D(ts,vUv).rgb*vec3(.25,.55,1.)*streak;
+      x+=texture2D(tb,vUv).rgb*bloom+texture2D(tc,vUv).rgb*bloom*1.1+texture2D(ts,vUv).rgb*vec3(.25,.55,1.)*streak+texture2D(tv,vUv).rgb;
       x+=vec3(.35,.6,1.)*flash*exp(-r2*5.);
-      x*=1.-smoothstep(.12,.62,r2)*.62; x=sh(x*fade); x=mix(12.92*x,1.055*pow(max(x,0.),vec3(1./2.4))-.055,step(.0031308,x));
+      x*=1.-smoothstep(.12,.62,r2)*.62; float lu=dot(x,vec3(.2126,.7152,.0722));x=max(mix(vec3(lu),x,sat),0.);x=pow(x/.18,vec3(con))*.18;x*=gain;x+=lift*exp(-lu*9.);x=sh(x*fade); x=mix(12.92*x,1.055*pow(max(x,0.),vec3(1./2.4))-.055,step(.0031308,x));
       gl_FragColor=vec4(x+(h(gl_FragCoord.xy)-.5)*(1.6/255.),1.);}`,
-    { t: { value: a.texture }, tb: { value: b1.texture }, tc: { value: c1.texture }, ts: { value: s1.texture }, bloom: { value: .5 }, streak: { value: .3 }, fade: { value: 1 }, ca: { value: .006 }, flash: { value: 0 }, seed: { value: 0 } });
+    { t: { value: a.texture }, tb: { value: b1.texture }, tc: { value: c1.texture }, ts: { value: s1.texture }, tv: { value: null }, lift: { value: new THREE.Vector3(.0008, .0022, .0065) }, gain: { value: new THREE.Vector3(1.0, 1.0, 1.04) }, sat: { value: 1.12 }, con: { value: 1.07 }, bloom: { value: .5 }, streak: { value: .3 }, fade: { value: 1 }, ca: { value: .006 }, flash: { value: 0 }, seed: { value: 0 } });
+  const v1 = rt(W >> 2, H >> 2), v2 = rt(W >> 2, H >> 2);
+  // volumetric light: march from each pixel towards the light; anything solid in between blocks it
+  const vol = q(`varying vec2 vUv;uniform sampler2D tD;uniform vec2 L;uniform vec3 col;uniform float k,size,asp,time;
+    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(vec2(i,3.)),h(vec2(i+1.,3.)),f);}
+    void main(){if(k<.001){gl_FragColor=vec4(0.);return;}vec2 d=L-vUv;float j=h(gl_FragCoord.xy),s=0.,w=1.,ws=0.;
+      for(int i=0;i<44;i++){vec2 u=vUv+d*(float(i)+j)/44.*.96;float o=1.;if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)o=step(.99995,texture2D(tD,u).x);vec2 e=(u-L)*vec2(asp,1.);s+=o*exp(-dot(e,e)/(size*size))*w;ws+=w;w*=.972;}
+      vec2 a=(vUv-L)*vec2(asp,1.);float an=atan(a.y,a.x),sm=.55+.45*n1(an*7.+time*.35)+.35*n1(an*19.-time*.5);
+      gl_FragColor=vec4(col*k*sm*pow(s/ws,2.3),1.);}`, { tD: { value: main.depthTexture }, L: { value: new THREE.Vector2 }, col: { value: new THREE.Vector3(.13, .38, 1.) }, k: { value: 0 }, size: { value: .5 }, asp: { value: W / H }, time: { value: 0 } });
   const blur = (src, tmp, dst, dx, dy) => { const u = bl.material.uniforms; u.t.value = src.texture; u.d.value.set(dx, 0); r.setRenderTarget(tmp); bl.render(r); u.t.value = tmp.texture; u.d.value.set(0, dy); r.setRenderTarget(dst); bl.render(r); };
   return {
-    u: { mb: mb.material.uniforms, fin: fin.material.uniforms },
+    u: { vol: vol.material.uniforms, mb: mb.material.uniforms, fin: fin.material.uniforms },
     render(scene, cam, prevVP) {
       r.setRenderTarget(main); r.clear(); r.render(scene, cam);
       const m = mb.material.uniforms; m.iVP.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).invert(); m.pVP.value.copy(prevVP); m.near.value = cam.near; m.far.value = cam.far;
       r.setRenderTarget(a); mb.render(r); r.setRenderTarget(b2); br.render(r);
       blur(b2, c2.width ? b1 : b1, b2, 1 / b1.width, 1 / b1.height); // tight glow ends in b2
       blur(b2, c2, c1, 2.2 / c1.width, 2.2 / c1.height); blur(b2, s2, s1, 5.5 / s1.width, .35 / s1.height);
+      r.setRenderTarget(v1); vol.render(r); blur(v1, v2, v1, .9 / v1.width, .9 / v1.height); fin.material.uniforms.tv.value = v1.texture;
       fin.material.uniforms.tb.value = b2.texture; r.setRenderTarget(null); fin.render(r);
     }
   };
 }
+
+// ---- GPU particles: a drifting volume of motes, and one-shot sparks
+const seeds = (n, s) => { let a = s; const R = () => (a = (a * 16807) % 2147483647) / 2147483647, f = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) f[i] = R(); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('sd', new THREE.BufferAttribute(f, 4)); return g; };
+const PFS = `varying float a;varying vec3 vc;void main(){float d=length(gl_PointCoord-.5)*2.;float k=exp(-d*d*9.)+.22*smoothstep(1.,.75,d);gl_FragColor=vec4(vc*a*k,1.);}`;
+const pmat = (vs, u) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u, fragmentShader: PFS, vertexShader: `attribute vec4 sd;uniform float t,k,px;varying float a;varying vec3 vc;${vs}` });
+export function motes(n, box, vel, { size = .05, color = 0x9cc4ff, k = 1, seed = 7 } = {}) {
+  const p = new THREE.Points(seeds(n, seed), pmat(`uniform vec3 box,vel,col;void main(){vec3 q=(fract(sd.xyz+vel*t/box*(.5+sd.w))-.5)*box;q+=.25*vec3(sin(t*.9+sd.y*40.),cos(t*.7+sd.x*40.),sin(t*.8+sd.z*40.));vec4 m=modelViewMatrix*vec4(q,1.);float z=-m.z;
+    gl_PointSize=clamp(px*${size.toFixed(3)}*(.4+1.6*sd.w*sd.w)/z,1.2,70.);a=k*(.35+.65*pow(.5+.5*sin(t*(1.+3.*sd.y)+sd.x*30.),3.))*smoothstep(.4,2.,z);vc=mix(col,vec3(1.),step(.85,sd.y)*.7);gl_Position=projectionMatrix*m;}`,
+    { t: LT, k: { value: k }, px: { value: H }, box: { value: new THREE.Vector3(...box) }, vel: { value: new THREE.Vector3(...vel) }, col: { value: new THREE.Color(color) } })); p.frustumCulled = false; return p; }
+export function sparks(n, { speed = 9, up = 0, grav = 0, size = .05, seed = 11 } = {}) {
+  const u = { t: { value: -1 }, k: { value: 1 }, px: { value: H } }, p = new THREE.Points(seeds(n, seed), pmat(`void main(){float th=sd.x*6.2832,c=sd.y*2.-1.,s=sqrt(1.-c*c);vec3 d=vec3(cos(th)*s,sin(th)*s,c);d.y=mix(d.y,abs(d.y),${up.toFixed(2)});float e=1.-exp(-t*2.6);
+    vec3 q=d*(.15+pow(sd.z,.6))*${speed.toFixed(2)}*e;q.y-=${grav.toFixed(2)}*t*t;q+=.3*sin(vec3(t*2.)+sd.xyz*30.)*t;vec4 m=modelViewMatrix*vec4(q,1.);gl_PointSize=clamp(px*${size.toFixed(3)}*(.35+1.5*sd.w*sd.w)/-m.z,1.2,60.);
+    a=k*smoothstep(0.,.03,t)*exp(-t*(1.+2.2*sd.w))*3.;vc=mix(vec3(.25,.55,1.),vec3(1.),sd.y);gl_Position=projectionMatrix*m;}`, u)); p.frustumCulled = false; p.u = u; p.at = a => { p.visible = a >= 0 && a < 4; u.t.value = a; }; return p; }
+export function spot(p, pos, look, { color = 0xcfe0ff, k = 900, angle = .6, size = 2048, far = 60, pen = .6 } = {}) { const l = new THREE.SpotLight(color, k, 0, angle, pen, 2); l.position.set(...pos); l.target.position.set(...look); l.castShadow = true; l.shadow.mapSize.set(size, size); l.shadow.camera.near = 1; l.shadow.camera.far = far; l.shadow.bias = -.0006; l.shadow.normalBias = .02; l.shadow.radius = 3; p.add(l, l.target); return l; }
+// a surface that only shows light falling on it, with shadows cut out
+export function litPlane(w, h, color = 0x5f7090, rough = .55) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.receiveShadow = true; return m; }

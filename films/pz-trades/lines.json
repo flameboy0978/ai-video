@@ -3,74 +3,74 @@
   "id": "v1",
   "text": "The charts never sleep.",
   "voice": "af_heart",
-  "speed": 0.95
+  "speed": 1.08
  },
  {
   "id": "v2",
   "text": "Meet Pee Zee Trades.",
   "voice": "af_heart",
-  "speed": 0.92,
+  "speed": 1.05,
   "asr": "Meet PZ Trades."
  },
  {
   "id": "v3",
   "text": "The whole market, moving at once.",
   "voice": "af_heart",
-  "speed": 1.0
+  "speed": 1.14
  },
  {
   "id": "v4",
   "text": "Signal info. Minus the noise.",
   "voice": "af_heart",
-  "speed": 0.98
+  "speed": 1.12
  },
  {
   "id": "v5",
   "text": "Every candle. Every level.",
   "voice": "af_heart",
-  "speed": 0.98
+  "speed": 1.12
  },
  {
   "id": "v6",
   "text": "One clean view. No clutter. No chaos.",
   "voice": "af_heart",
-  "speed": 1.0
+  "speed": 1.14
  },
  {
   "id": "v7",
   "text": "Then, it lands.",
   "voice": "af_heart",
-  "speed": 0.95
+  "speed": 1.08
  },
  {
   "id": "v8",
   "text": "Status. Region. Time. Everything in one glance.",
   "voice": "af_heart",
-  "speed": 1.0
+  "speed": 1.14
  },
  {
   "id": "v9",
   "text": "Pick your region. Set your time.",
   "voice": "af_heart",
-  "speed": 0.98
+  "speed": 1.12
  },
  {
   "id": "v10",
   "text": "Make it yours.",
   "voice": "af_heart",
-  "speed": 0.95
+  "speed": 1.08
  },
  {
   "id": "v11",
   "text": "Pee Zee Trades.",
   "voice": "af_heart",
-  "speed": 0.88,
+  "speed": 0.9,
   "asr": "PZ Trades."
  },
  {
   "id": "v12",
   "text": "Technology. Precision. Innovation.",
   "voice": "af_heart",
-  "speed": 0.86
+  "speed": 0.88
  }
 ]

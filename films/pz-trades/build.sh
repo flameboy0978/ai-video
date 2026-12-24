@@ -1,0 +1,6 @@
+#!/bin/sh
+# Rebuild the film: sh build.sh   (needs the Lemo-Opuscar library in $LIB, default /root/lemo-opuscar)
+set -e; HERE=$(cd "$(dirname "$0")" && pwd); LIB=${LIB:-/root/lemo-opuscar}
+"$LIB/.venv/bin/python" "$HERE/audio/mix.py"
+(cd "$LIB" && LEMO_ANGLE=${LEMO_ANGLE:-swiftshader} node core/render/video.mjs "$HERE" --fps 60 --workers 4 --out "$HERE/out/video.mp4")
+ffmpeg -v error -y -i "$HERE/out/video.mp4" -i "$HERE/out/mix.wav" -map 0:v -map 1:a -c:v copy -af "volume=${GAIN:-0}dB,alimiter=limit=0.89:level=false" -c:a aac -b:a 320k -ar 48000 -shortest -movflags +faststart "$HERE/pz-trades.mp4"

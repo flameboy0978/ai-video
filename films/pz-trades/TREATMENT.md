@@ -29,3 +29,17 @@ Shot cards: transition-travel (through the wordmark), card-flip-reveal (settings
 (region), ui-strip-away-outro (ending). Pixel effect: pickups/collect-burst, recoloured, on the signal ping and on Save.
 
 Rules: no trade execution, no buy/sell controls, no balances, no result or profit claims. All data is fictional.
+
+
+## Version 3: the fast-forward cut (what was rendered)
+The scene clock is unchanged; `warp()` in `timeline.js` plays it at 140 BPM with speed ramps, 36.9 s.
+| Asked for | Where it is |
+|---|---|
+| Bloom + colour grading | `makePost` in `gfx.js`: glow, streak, contrast, saturation, blue shadows |
+| Particle systems | `motes`, `sparks` (GPU points) in every 3D scene |
+| Emissive lighting | city windows, light trails, leaves, chosen slab, switch |
+| Volumetric light shader | `vol` pass: shafts blocked by whatever stands in front of the light |
+| Shadow mapping | dashboard candles and cursor, ping field, region slabs on grass |
+| PBR materials | chrome, candles, pins, grass (metal/roughness with a studio reflection map) |
+| Instanced foliage | 44 trees in the city, 15,000 grass blades around the region slabs |
+| Procedural modelling | candle towers grown from rules in `film.js` |
