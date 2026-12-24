@@ -1,9 +1,9 @@
 [
  {
   "id": "v1",
-  "text": "Yo! Welcome to Flameland.",
+  "text": "Yo! Welcome to Flame-land.",
   "voice": "am_michael",
-  "speed": 1.08
+  "speed": 1.0
  },
  {
   "id": "v2",
@@ -25,15 +25,15 @@
  },
  {
   "id": "v5",
-  "text": "Left 4 Dead 2.",
+  "text": "Left Four Dead Two.",
   "voice": "am_michael",
-  "speed": 1
+  "speed": 0.95
  },
  {
   "id": "v6",
   "text": "Frying pan. Undefeated.",
   "voice": "am_michael",
-  "speed": 1.08
+  "speed": 1.12
  },
  {
   "id": "v7",
@@ -43,9 +43,9 @@
  },
  {
   "id": "v8",
-  "text": "Dig it. Build it. Lose it.",
+  "text": "Dig it! Build it! Lose it.",
   "voice": "am_michael",
-  "speed": 1.08
+  "speed": 0.95
  },
  {
   "id": "v9",
@@ -103,9 +103,9 @@
  },
  {
   "id": "v18",
-  "text": "This is Flameland.",
+  "text": "This is Flame-land.",
   "voice": "am_michael",
-  "speed": 1.08
+  "speed": 0.95
  },
  {
   "id": "v19",

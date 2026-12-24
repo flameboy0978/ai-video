@@ -25,3 +25,8 @@ def one(k,a,res='1k'):
             if '..' in q: continue
             get(v['url'],f'{R}/models/{a}/{q}')
 with cf.ThreadPoolExecutor(12) as ex: list(ex.map(lambda x:one(*x),[('h',a,r) for a,r in HD.items()]+[('t',a) for a in TX]+[('m',a) for a in MD]))
+
+# fir twigs: only the texture of this heavy scanned tree is used (the trees are built from cards in w_snow.js)
+g=info('fir_sapling_medium')['gltf']['1k']['gltf']['include']
+for q,v in g.items():
+    if q.endswith('.jpg') and '_diff_' in q and '..' not in q: get(v['url'],f'{R}/fir_tex/{os.path.basename(q)}')
