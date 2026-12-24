@@ -1,0 +1,104 @@
+[
+ {
+  "id": "v1",
+  "text": "Too many charts.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v2",
+  "text": "Too much noise.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v3",
+  "text": "Let the bot watch it.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v4",
+  "text": "Then, your phone buzzes.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v5",
+  "text": "New signal.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v6",
+  "text": "From Pee Zee Trades.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v7",
+  "text": "The pair.",
+  "voice": "af_heart",
+  "speed": 1.18
+ },
+ {
+  "id": "v8",
+  "text": "The direction.",
+  "voice": "af_heart",
+  "speed": 1.18
+ },
+ {
+  "id": "v9",
+  "text": "The time frame.",
+  "voice": "af_heart",
+  "speed": 1.18
+ },
+ {
+  "id": "v10",
+  "text": "The entry.",
+  "voice": "af_heart",
+  "speed": 1.18
+ },
+ {
+  "id": "v11",
+  "text": "Same pair. Your chart.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v12",
+  "text": "You make the call.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v13",
+  "text": "More pairs.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v14",
+  "text": "More signals.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v15",
+  "text": "Pee Zee Trades.",
+  "voice": "af_heart",
+  "speed": 1.08
+ },
+ {
+  "id": "v16",
+  "text": "The signal bot. For your trading site.",
+  "voice": "af_heart",
+  "speed": 1
+ },
+ {
+  "id": "v17",
+  "text": "Get the bot.",
+  "voice": "af_heart",
+  "speed": 1.08
+ }
+]
