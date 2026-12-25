@@ -22,23 +22,15 @@ lea=mat('leather',(.010,.009,.009),.33,Coat_Weight=.3,Coat_Roughness=.2); bump(l
 skin=mat('skin',(.5,.3,.2),.46,Subsurface_Weight=1,Subsurface_Scale=.03,Specular_IOR_Level=.45,Coat_Weight=.06,Coat_Roughness=.35); skin.node_tree.nodes['Principled BSDF'].inputs['Subsurface Radius'].default_value=(1,.32,.16); bump(skin,30,.35,.02,10); bump(skin,60,.45,.010,kind='voronoi')
 at=skin.node_tree.nodes.new('ShaderNodeAttribute'); at.attribute_name='col'; nz=skin.node_tree.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value=5; nz.inputs['Detail'].default_value=8; tc=skin.node_tree.nodes.new('ShaderNodeTexCoord'); mx=skin.node_tree.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='SOFT_LIGHT'; mx.inputs[0].default_value=.45
 t=skin.node_tree; t.links.new(tc.outputs['Object'],nz.inputs['Vector']); t.links.new(at.outputs['Color'],mx.inputs[6]); t.links.new(nz.outputs['Fac'],mx.inputs[7]); t.links.new(mx.outputs[2],t.nodes['Principled BSDF'].inputs['Base Color'])
-hm=bpy.data.materials.new('hair'); hm.use_nodes=True; t=hm.node_tree; t.nodes.clear(); o=t.nodes.new('ShaderNodeOutputMaterial'); h=t.nodes.new('ShaderNodeBsdfHairPrincipled'); h.parametrization='MELANIN'; h.inputs['Melanin'].default_value=.93; h.inputs['Melanin Redness'].default_value=.55; h.inputs['Roughness'].default_value=.28; h.inputs['Radial Roughness'].default_value=.4; h.inputs['Random Color'].default_value=.25; t.links.new(h.outputs[0],o.inputs[0])
+hm=bpy.data.materials.new('hair'); hm.use_nodes=True; t=hm.node_tree; t.nodes.clear(); o=t.nodes.new('ShaderNodeOutputMaterial'); h=t.nodes.new('ShaderNodeBsdfHairPrincipled'); h.parametrization='MELANIN'; h.inputs['Melanin'].default_value=1; h.inputs['Melanin Redness'].default_value=.12; h.inputs['Roughness'].default_value=.28; h.inputs['Radial Roughness'].default_value=.4; h.inputs['Random Color'].default_value=.25; t.links.new(h.outputs[0],o.inputs[0])
 fz_=mat('fuzz',(.007,.004,.003),.55)
 SOL=dict(coat=.05,lapel=.035,blapel=.025,ccollar=.045,bcollar=.025,collar=.022,cuffs=.025,blazer=.025); MM=dict(head=skin,hands=skin,coat=wool,lapel=wool,ccollar=wool,bcollar=suit,belt=wool,blazer=suit,blapel=suit,trousers=suit,shirt=cot,collar=cot,cuffs=cot,knot=silk,tie=silk,boots=lea,soles=lea,buttons=lea,lashes=fz_,brows=fz_,scalp=fz_)
 mix=lambda a,b,t:a+(np.array(b)-a)*np.clip(t,0,1)[:,None]
 def skincol(P):
-    x,y,z=P.T; ax=abs(x); c=np.tile([.40,.205,.125],(len(P),1)); g=lambda dx,sx,dy,sy:np.exp(-((dx/sx)**2+(dy/sy)**2))*(z>.5)*(y>7)
+    x,y,z=P.T; ax=abs(x); c=np.tile([.36,.185,.110],(len(P),1)); g=lambda dx,sx,dy,sy:np.exp(-((dx/sx)**2+(dy/sy)**2))*(z>.5)*(y>7)
     c=mix(c,[.50,.19,.125],g(ax,.16,y-eyeY+.42,.15)*.45+g(ax-.5,.22,y-eyeY+.42,.2)*.35); c=mix(c,[.27,.125,.09],g(ax-ex,.2,y-eyeY+.14,.07)*.35+g(ax-ex,.25,y-eyeY-.07,.09)*.30)
     u=ax/(LIP*.92); hh=y-MY; lim=np.where(hh>0,.062*(1-u*u)*(1-.3*np.exp(-(ax/.05)**2)),.085*(1-u*u)); c=mix(c,[.30,.11,.09],np.where((u<1)&(z>1.0),np.clip((lim*1.25-abs(hh))/(lim*.5+1e-6),0,1),0)*.8)
-    dn=np.array([dens(*p) if p[2]>.2 and p[1]>6.5 else 0 for p in P]); return mix(c,[.10,.065,.055],dn*.62)
-# arms down: rotate everything below the shoulder, blended with the rig's weights
-aw=np.zeros(len(V))
-for i in BN: aw[i]=sum(w for b,w in BN[i].items() if any(q in b for q in('upperarm','lowerarm','wrist','finger','metacarpal')))/max(sum(BN[i].values()),1e-6)
-from mathutils.kdtree import KDTree
-rf=[(p,aw[s_]) for n in('coat','shirt','blazer') for p,s_ in zip(OUT[n].v,OUT[n].src)]; kd=KDTree(len(rf)); [kd.insert(tuple(p),i) for i,(p,_) in enumerate(rf)]; kd.balance(); SJ=J('l-shoulder')
-for n,m in OUT.items():
-    if n in('head','hair','eye_l','eye_r','brows','lashes','scalp','boots','soles','trousers','collar','knot','tie'): continue
-    w=np.array([aw[i] for i in m.src]) if m.src is not None else np.array([rf[kd.find(tuple(p))[1]][1] for p in m.v]); sg=np.sign(m.v[:,0]); an=-math.radians(36)*np.clip(w,0,1); x=abs(m.v[:,0])-SJ[0]; y=m.v[:,1]-SJ[1]; m.v[:,0]=np.where(w>0,sg*(SJ[0]+x*np.cos(an)-y*np.sin(an)),m.v[:,0]); m.v[:,1]=np.where(w>0,SJ[1]+x*np.sin(an)+y*np.cos(an),m.v[:,1])
+    dn=np.array([dens(*p) if p[2]>.2 and p[1]>6.5 else 0 for p in P]); return mix(c,[.10,.065,.055],dn*.40)
 for n,m in OUT.items():
     if n in('hair','eye_l','eye_r') or not len(m.f): continue
     me=bpy.data.meshes.new(n); me.from_pydata([tuple(p) for p in W(m.v)],[],[list(f) for f in m.f]); o=bpy.data.objects.new(n,me); sc.collection.objects.link(o); me.materials.append(MM[n]); me.shade_smooth()
@@ -56,7 +48,8 @@ fl_=OUT['soles'].v[:,1].min(); bpy.ops.mesh.primitive_plane_add(size=300,locatio
 def area(loc,tgt,size,pw,col):
     l=bpy.data.lights.new('a','AREA'); l.size=size; l.energy=pw; l.color=col; o=bpy.data.objects.new('a',l); o.location=loc; o.rotation_euler=(Vector(tgt)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o)
 def lights(ty,k):
-    area((-9*k,-13*k,ty+6*k),(0,0,ty),6*k,3000*k*k,(1,.92,.84)); area((11*k,-7*k,ty+1*k),(0,0,ty),9*k,700*k*k,(.62,.74,1)); area((9*k,10*k,ty+6*k),(0,0,ty),4*k,6500*k*k,(1,.42,.14)); area((-10*k,9*k,ty+4*k),(0,0,ty),4*k,3000*k*k,(1,.55,.28))
+    area((-10*k,-12*k,ty+8*k),(0,0,ty),6*k,3200*k*k,(1,.95,.90)); area((12*k,-7*k,ty+2*k),(0,0,ty),9*k,520*k*k,(.86,.92,1)); area((8*k,10*k,ty+8*k),(0,0,ty),5*k,3000*k*k,(1,.93,.88)); area((-9*k,10*k,ty+6*k),(0,0,ty),4*k,2200*k*k,(.9,.94,1))
+bpy.ops.mesh.primitive_plane_add(size=300,location=(0,26,0),rotation=(math.pi/2,0,0)); bpy.context.object.data.materials.append(mat('wall',(.05,.048,.046),.9)); area((0,14,14),(0,26,3),10,5200,(1,1,1))
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.010,.009,.010,1)
 sc.render.engine='CYCLES'; sc.cycles.samples=SP; sc.cycles.use_denoising=True; sc.cycles.max_bounces=6; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.render.image_settings.file_format='PNG'
 VS=dict(face=((0,-1),8.05,9.5,85,(900,1000),8.05,1),q=((-.55,-.85),8.0,9.8,85,(900,1000),8.0,1),side=((-1,-.05),8.1,10,80,(900,1000),8.0,1),backh=((.5,.9),8.1,11,80,(900,1000),8.0,1),bust=((-.28,-.96),6.6,17,75,(1100,1200),6.8,1.25),full=((-.25,-.97),.2,42,70,(800,1300),1.5,2.2),back=((.35,.95),.2,42,70,(800,1300),1.5,2.2))
