@@ -1,5 +1,18 @@
 # Standing rules for this repo
 
+## Videos: follow the user's film guide first
+
+Read `docs/film-guide.md` at the start of every video project and follow it. **Where it conflicts
+with the rules below, the guide wins:**
+
+- The user makes the creative decisions. For a rough idea, ask the 7 questions before improving it.
+- Offer several styles (still read all 99 yourself and shortlist) and let the user pick, instead of
+  choosing alone. Same for shot cards, pixel effects and music: propose, then use what is approved.
+- Show the one-sentence story, look, script and storyboard for approval, in that order, before a full render.
+- In reviews, list problems first and offer fixes only if asked.
+
+If the user says to just make it, do that and use the defaults below.
+
 ## Videos: use every video skill, every time
 
 Whenever the user gives a video script (and any material with it: photos, clips, music, names,
