@@ -1,0 +1,41 @@
+{
+ "01": {
+  "text": "Check your screen time."
+ },
+ "02": {
+  "text": "One more video. One more scroll."
+ },
+ "03": {
+  "text": "Two three four hours! Out of control!",
+  "ex": 1.0
+ },
+ "04": {
+  "text": "Likes go up. Grades go down."
+ },
+ "05": {
+  "text": "Round and round, and round and round."
+ },
+ "06": {
+  "text": "Enough.",
+  "ex": 0.5
+ },
+ "07": {
+  "text": "Lock in! Put it away!"
+ },
+ "08": {
+  "text": "Games and TikTok can't come and play!"
+ },
+ "09": {
+  "text": "Do the work! Own the day!"
+ },
+ "10": {
+  "text": "Build your streak, day by day!"
+ },
+ "11": {
+  "text": "Less scrolling. More growing!"
+ },
+ "12": {
+  "text": "Locked In. Discipline starts today.",
+  "ex": 0.6
+ }
+}
